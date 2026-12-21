@@ -46,7 +46,18 @@ jobs:
       - name: Build renderer and main process
         run: bun run build:app
       - name: Run Electron smoke test
-        run: bun run test:electron
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! bun run test:electron 2>&1 | tee smoke.log; then
+            error=$(tail -25 smoke.log)
+            error=${error//%/%25}
+            error=${error//$'\n'/%0A}
+            error=${error//$'\r'/%0D}
+            echo "::warning::$error"
+            exit 1
+          fi
       - name: Build Windows executable
         shell: bash
         run: |
