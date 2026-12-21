@@ -1,0 +1,665 @@
+# ============================================================
+# ШАБЛОН MIHOMO ДЛЯ REMNAWAVE (база RoscomVPN) — редакция «RU мимо VPN + игры без прокси»
+# ============================================================
+#
+# Что изменено относительно исходного шаблона:
+# 1. Правила RU стоят выше общих правил для игр и сервисов.
+# 2. DNS: добавлена nameserver-policy — RU/DIRECT-домены резолвятся Яндексом
+# напрямую, а не Google DNS через прокси (иначе RU-сервисы получают
+# зарубежные CDN-адреса и «думают», что вы за границей).
+# 3. Добавлен geoip-рулсет whitelist (белый список CIDR РФ) + direct-ips
+# продублирован с no-resolve до блокировки QUIC — чтобы UDP/чистый IP-трафик
+# к российским адресам не попадал в прокси и не резался.
+# 4. Discord и YouTube обрабатываются до общей блокировки UDP 443/853.
+# 5. Игры идут напрямую без отдельного селектора. Исключения для Jackbox
+# и PEAK по-прежнему используют PROXY.
+# 6. Discord маршрутизируется по доменам, процессу и IP голосовых серверов.
+# 7. Расширен fake-ip-filter (NTP, STUN, msftconnecttest и т.п.),
+# добавлены keep-alive-параметры для мобильных сетей.
+# 8. VALORANT / Riot Client: PROCESS-NAME -> DIRECT.
+# 9. Steam: серверы загрузки игр и обновлений (CDN / content-серверы) —
+# жёстко DIRECT, как и остальные игровые сервисы. Их домены
+# резолвятся Яндексом, чтобы Steam выбирал ближайшие российские кэш-серверы.
+#
+# Режим:       rule
+# Инбаунды:    TUN (mixed, strict-route), mixed-port 7890
+# DNS:         fake-ip, Yandex DNS (direct) для RU/DIRECT + Google DNS (proxy) для остального
+#
+# Группы прокси:
+# 🛡️ VPN       — основная группа (по умолчанию)
+# 📺 Youtube   — 🛡️ VPN, 🔓 Без VPN или отдельный сервер
+# 💬 Discord   — 🛡️ VPN, 🔓 Без VPN или отдельный сервер для Discord и Vesktop
+# 🔓 Без VPN   — принудительный прямой доступ (DIRECT)
+# ⛔ Блок      — блокировка (REJECT)
+# ⏭️ Пропуск   — PASS (передать следующему правилу)
+#
+# База правил: hydraponique / RoscomVPN. Разработка шаблона: ristavor.
+# Группа RoscomVPN в Telegram: https://t.me/vpnrouting
+# ============================================================
+
+mixed-port: 7890
+mode: rule
+log-level: silent
+allow-lan: false
+ipv6: true # для перехвата ipv6 трафика в ядро
+unified-delay: true
+tcp-concurrent: true
+keep-alive-interval: 30 # стабильнее на мобильных сетях
+keep-alive-idle: 30
+find-process-mode: strict # обязательно для PROCESS-NAME правил (игры, ru-apps, Discord)
+tun:
+  enable: true
+  stack: mixed # TCP через системный стек, UDP через gVisor
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+  strict-route: true
+  route-exclude-address: # исключаем из перехвата приватные и зарезервированные IP-адреса
+    - 224.0.0.0/3
+    - 10.0.0.0/8
+    - 127.0.0.0/8
+    - 100.64.0.0/10
+    - 172.16.0.0/12
+    - 169.254.0.0/16
+    - 192.168.0.0/16
+    - 192.0.0.0/24
+    - 192.0.2.0/24
+    - 192.88.99.0/24
+    - 198.51.100.0/24
+    - 203.0.113.0/24
+    - fc00::/7
+    - ff00::/8
+    - fe80::/10
+    - ::/127
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip # fake-ip/redir-host
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - rule-set:private-domains # исключить из fake-ip приватные домены
+    - '+.lan'
+    - '+.local'
+    - '+.localdomain'
+    - 'localhost.*'
+    - 'time.*.com'
+    - 'time.*.gov'
+    - 'ntp.*.com'
+    - '+.pool.ntp.org'
+    - '+.msftconnecttest.com'
+    - '+.msftncsi.com'
+    - 'stun.*'
+    - '+.stun.*.*'
+    - '+.wpad'
+  default-nameserver:
+    - https://77.88.8.8/dns-query
+    - https://8.8.8.8/dns-query
+  proxy-server-nameserver: # адреса VPN-узлов резолвим напрямую российским DNS
+    - https://77.88.8.8/dns-query
+    - https://77.88.8.1/dns-query
+  direct-nameserver: # всё, что идёт в DIRECT, резолвим Яндексом
+    - https://77.88.8.8/dns-query
+    - https://77.88.8.1/dns-query
+  nameserver: # всё остальное — Google DNS через прокси
+    - https://8.8.8.8/dns-query#PROXY
+  nameserver-policy:
+    '+.jackbox.tv,+.jackboxgames.com':
+      - 'https://8.8.8.8/dns-query#PROXY'
+    # DNS для входа через Google
+    accounts.google.com: 'https://8.8.8.8/dns-query#PROXY'
+    oauth2.googleapis.com: 'https://8.8.8.8/dns-query#PROXY'
+    apis.google.com: 'https://8.8.8.8/dns-query#PROXY'
+    'rule-set:private-domains':
+      - https://77.88.8.8/dns-query
+    'rule-set:whitelist,category-ru,microsoft,apple,twitch,pinterest,torrent-domains':
+      - https://77.88.8.8/dns-query
+      - https://77.88.8.1/dns-query
+    'rule-set:steam,epicgames,origin,escapefromtarkov,faceit':
+      - https://77.88.8.8/dns-query
+      - https://77.88.8.1/dns-query
+    # Серверы загрузки Steam — российским DNS, чтобы получить ближайший кэш-сервер
+    '+.steamcontent.com,+.cs.steampowered.com,steampipe.akamaized.net,steampipe-kr.akamaized.net,steampipe-partner.akamaized.net,steamcdn-a.akamaihd.net,clientconfig.akamai.steamstatic.com':
+      - https://77.88.8.8/dns-query
+      - https://77.88.8.1/dns-query
+    '+.ru,+.su,+.by,+.рф,+.бел,+.xn--p1ai,+.xn--90ais':
+      - https://77.88.8.8/dns-query
+      - https://77.88.8.1/dns-query
+    'rule-set:category-ads,win-spy': rcode://success # реклама/телеметрия даже не резолвится
+sniffer:
+  enable: true
+  override-destination: false
+  parse-pure-ip: true
+  sniff:
+    HTTP:
+      ports:
+        - 80
+        - 8080-8880
+    TLS:
+      ports:
+        - 443
+        - 8443
+  skip-dst-address: # исключить из сниффера приватные и зарезервированные IP-адреса
+    - 224.0.0.0/3
+    - 10.0.0.0/8
+    - 127.0.0.0/8
+    - 100.64.0.0/10
+    - 172.16.0.0/12
+    - 198.18.0.0/15
+    - 169.254.0.0/16
+    - 192.168.0.0/16
+    - 192.0.0.0/24
+    - 192.0.2.0/24
+    - 192.88.99.0/24
+    - 198.51.100.0/24
+    - 203.0.113.0/24
+    - fc00::/7
+    - ff00::/8
+    - fe80::/10
+    - ::/127
+profile:
+  store-selected: true
+  store-fake-ip: true
+proxies: # LEAVE THIS LINE!
+proxy-groups:
+  - name: 🛡️ VPN
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Hijacking.png
+    type: select
+    proxies:
+    # LEAVE THIS LINE!
+    url: https://www.gstatic.com/generate_204
+  - name: 📺 Youtube
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/YouTube.png
+    type: select
+    remnawave:
+      include-proxies: false
+    include-all: true
+    # filter: '🇫🇮 Finland' # Filter connections containing this value
+    proxies:
+      - 🛡️ VPN
+      - 🔓 Без VPN
+  - name: 💬 Discord
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Discord.png
+    type: select
+    remnawave:
+      include-proxies: false
+    include-all: true
+    proxies:
+      - 🛡️ VPN
+      - 🔓 Без VPN
+  - name: PROXY
+    type: select
+    hidden: true
+    remnawave:
+      include-proxies: false
+    proxies:
+      - 🛡️ VPN
+  - name: 🔓 Без VPN
+    type: select
+    hidden: true
+    remnawave:
+      include-proxies: false
+    proxies:
+      - DIRECT
+  - name: ⛔ Блок
+    type: select
+    hidden: true
+    remnawave:
+      include-proxies: false
+    proxies:
+      - REJECT
+  - name: ⏭️ Пропуск
+    type: select
+    hidden: true
+    remnawave:
+      include-proxies: false
+    proxies:
+      - PASS
+rule-providers:
+  discord-voice-ips:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://raw.githubusercontent.com/legiz-ru/mihomo-rule-sets/main/other/discord-voice-ip-list.mrs
+    path: ./ruleset/discord-voice-ips.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+
+  private-domains:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/private.mrs
+    path: ./ruleset/geosite-private.mrs
+    proxy: 🛡️ VPN
+    interval: 2592000
+  category-ru:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/category-ru.mrs
+    path: ./ruleset/category-ru.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  whitelist:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/whitelist.mrs
+    path: ./ruleset/whitelist.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  microsoft:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/microsoft.mrs
+    path: ./ruleset/microsoft.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  apple:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/apple.mrs
+    path: ./ruleset/apple.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  google-play:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/google-play.mrs
+    path: ./ruleset/google-play.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  epicgames:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/epicgames.mrs
+    path: ./ruleset/epicgames.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  origin:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/origin.mrs
+    path: ./ruleset/origin.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  escapefromtarkov:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/escapefromtarkov.mrs
+    path: ./ruleset/escapefromtarkov.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  steam:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/steam.mrs
+    path: ./ruleset/steam.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  twitch:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/twitch.mrs
+    path: ./ruleset/twitch.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  pinterest:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/pinterest.mrs
+    path: ./ruleset/pinterest.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  faceit:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/faceit.mrs
+    path: ./ruleset/faceit.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  github:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/github.mrs
+    path: ./ruleset/github.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  twitch-ads:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/twitch-ads.mrs
+    path: ./ruleset/twitch-ads.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  youtube:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/youtube.mrs
+    path: ./ruleset/youtube.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  telegram:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/telegram.mrs
+    path: ./ruleset/telegram.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  win-spy:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/win-spy.mrs
+    path: ./ruleset/win-spy.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  torrent-domains:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/torrent.mrs
+    path: ./ruleset/torrent-domains.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  category-ads:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/category-ads.mrs
+    path: ./ruleset/category-ads.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  private-ips:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geoip/release/mihomo/private.mrs
+    path: ./ruleset/geoip-private.mrs
+    proxy: 🛡️ VPN
+    interval: 2592000
+  direct-ips:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geoip/release/mihomo/direct.mrs
+    path: ./ruleset/direct-ips.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  whitelist-ips: # НОВОЕ: белый список CIDR РФ (обязательная категория RoscomVPN GeoIP)
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geoip/release/mihomo/whitelist.mrs
+    path: ./ruleset/whitelist-ips.mrs
+    proxy: 🛡️ VPN
+    interval: 86400
+  torrent-clients:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/legiz-ru/mihomo-rule-sets/main/other/torrent-clients.yaml
+    path: ./ruleset/torrent-clients.yaml
+    proxy: 🛡️ VPN
+    interval: 86400
+  games:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/roscomvpn/custom-category/release/mihomo/games.yaml
+    path: ./ruleset/games.yaml
+    proxy: 🛡️ VPN
+    interval: 86400
+  ru-apps:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/roscomvpn/custom-category/release/mihomo/ru-apps.yaml
+    path: ./ruleset/ru-apps.yaml
+    proxy: 🛡️ VPN
+    interval: 86400
+
+rules:
+  # Jackbox через VPN
+  - 'DOMAIN-SUFFIX,jackbox.tv,PROXY'
+  - 'DOMAIN-SUFFIX,jackboxgames.com,PROXY'
+  - 'PROCESS-NAME-REGEX,(?i)^(the[ _-]*)?jackbox.*$,PROXY'
+
+  # VALORANT / Riot Client: TCP + UDP via DIRECT.
+  - 'PROCESS-NAME,VALORANT.exe,DIRECT'
+  - 'PROCESS-NAME,VALORANT-Win64-Shipping.exe,DIRECT'
+  - 'PROCESS-NAME,RiotClientServices.exe,DIRECT'
+  - 'PROCESS-NAME,Riot Client.exe,DIRECT'
+  - 'PROCESS-NAME,RiotClientUx.exe,DIRECT'
+  - 'PROCESS-NAME,RiotClientUxRender.exe,DIRECT'
+
+  # Вход через Google
+  - 'AND,((NETWORK,TCP),(DOMAIN,accounts.google.com)),PROXY'
+  - 'AND,((NETWORK,TCP),(DOMAIN,oauth2.googleapis.com)),PROXY'
+  - 'AND,((NETWORK,TCP),(DOMAIN,apis.google.com)),PROXY'
+
+  # ============================================================
+  # 1. Системные / приватные адреса
+  # ============================================================
+  - RULE-SET,private-ips,DIRECT,no-resolve # приватные IP — всегда напрямую, без DNS
+  - RULE-SET,private-domains,DIRECT # локальные домены — напрямую
+  - IP-CIDR,::/0,REJECT-DROP,no-resolve # весь IPv6-трафик, не попавший в fake-ip — блок
+
+  # ============================================================
+  # 2. Блокировки
+  # ============================================================
+  - RULE-SET,category-ads,REJECT-DROP # реклама
+  - RULE-SET,win-spy,REJECT-DROP # телеметрия Windows
+
+  # Discord до общих правил DIRECT и блокировки UDP 443/853.
+  - DOMAIN-SUFFIX,discord.com,💬 Discord
+  - DOMAIN-SUFFIX,discord.gg,💬 Discord
+  - DOMAIN-SUFFIX,discordapp.com,💬 Discord
+  - DOMAIN-SUFFIX,discordapp.net,💬 Discord
+  - DOMAIN-SUFFIX,discord.media,💬 Discord
+  - PROCESS-NAME-REGEX,(?i)discord,💬 Discord
+  - PROCESS-NAME-REGEX,(?i)vesktop,💬 Discord
+  # Голосовой UDP, когда доступен только IP сервера.
+  - AND,((NETWORK,UDP),(RULE-SET,discord-voice-ips,no-resolve)),💬 Discord
+
+  # PEAK via VPN (TCP and UDP)
+  - PROCESS-NAME,PEAK.exe,PROXY
+
+  # ============================================================
+  # 3. Россия — прямое подключение
+  # ============================================================
+  - RULE-SET,ru-apps,DIRECT # RU-приложения Android (поднято ВЫШЕ games — иначе их перехватывали игровые правила)
+  - RULE-SET,whitelist,DIRECT # RU-белосписочный
+  - RULE-SET,category-ru,DIRECT # RU-сайты и сервисы
+  # Страховка на случай пробелов в geosite: национальные домены — всегда напрямую.
+  # Если какой-то .ru-ресурс всё же нужен через VPN — закомментируйте нужную строку.
+  - DOMAIN-SUFFIX,ru,DIRECT
+  - DOMAIN-SUFFIX,su,DIRECT
+  - DOMAIN-SUFFIX,by,DIRECT
+  - DOMAIN-SUFFIX,рф,DIRECT
+  - DOMAIN-SUFFIX,xn--p1ai,DIRECT # .рф в punycode — именно в таком виде домен обычно и приходит
+  - DOMAIN-SUFFIX,бел,DIRECT
+  - DOMAIN-SUFFIX,xn--90ais,DIRECT # .бел в punycode
+  # Торренты — тоже мимо VPN
+  - RULE-SET,torrent-domains,DIRECT # трекеры/DHT
+  - RULE-SET,torrent-clients,DIRECT # торрент-клиенты по процессу
+
+  # ============================================================
+  # 4. Игры — принудительно БЕЗ прокси
+  # ============================================================
+  # 4.0.2 Steam: загрузка игр и обновлений — всегда DIRECT
+  - DOMAIN-SUFFIX,steamcontent.com,DIRECT # основной CDN и кэш-серверы провайдеров
+  - DOMAIN-SUFFIX,cs.steampowered.com,DIRECT # content-серверы Valve
+  - DOMAIN-REGEX,^content[0-9]+\.steampowered\.com$,DIRECT # старые content1..N
+  - DOMAIN,steampipe.akamaized.net,DIRECT
+  - DOMAIN,steampipe-kr.akamaized.net,DIRECT
+  - DOMAIN,steampipe-partner.akamaized.net,DIRECT
+  - DOMAIN,steamcdn-a.akamaihd.net,DIRECT
+  - DOMAIN,clientconfig.akamai.steamstatic.com,DIRECT # список CDN для клиента
+
+  # 4.0.3 Neverness to Everness — всегда DIRECT
+  - PROCESS-NAME,HTGame.exe,DIRECT
+  - PROCESS-NAME,NTEGlobalGame.exe,DIRECT
+  - DOMAIN,nte.perfectworld.com,DIRECT # сервер игры (было в правилах профиля Skales)
+
+  # 4.1 Рулсеты RoscomVPN
+  - RULE-SET,steam,DIRECT
+  - RULE-SET,epicgames,DIRECT
+  - RULE-SET,origin,DIRECT
+  - RULE-SET,escapefromtarkov,DIRECT
+  - RULE-SET,faceit,DIRECT
+  # 4.2 Платформы и издатели, которых нет в рулсетах
+  - DOMAIN-SUFFIX,battle.net,DIRECT
+  - DOMAIN-SUFFIX,blizzard.com,DIRECT
+  - DOMAIN-SUFFIX,ea.com,DIRECT
+  - DOMAIN-SUFFIX,easports.com,DIRECT
+  - DOMAIN-SUFFIX,origin.com,DIRECT
+  - DOMAIN-SUFFIX,ubi.com,DIRECT
+  - DOMAIN-SUFFIX,ubisoft.com,DIRECT
+  - DOMAIN-SUFFIX,rockstargames.com,DIRECT
+  - DOMAIN-SUFFIX,rockstarnorth.com,DIRECT
+  - DOMAIN-SUFFIX,take2games.com,DIRECT
+  - DOMAIN-SUFFIX,cfx.re,DIRECT # FiveM
+  - DOMAIN-SUFFIX,altv.mp,DIRECT # alt:V
+  - DOMAIN-SUFFIX,gog.com,DIRECT
+  - DOMAIN-SUFFIX,gog-statics.com,DIRECT
+  - DOMAIN-SUFFIX,playstation.com,DIRECT
+  - DOMAIN-SUFFIX,playstation.net,DIRECT
+  - DOMAIN-SUFFIX,sonyentertainmentnetwork.com,DIRECT
+  - DOMAIN-SUFFIX,xbox.com,DIRECT
+  - DOMAIN-SUFFIX,xboxlive.com,DIRECT
+  - DOMAIN-SUFFIX,xboxservices.com,DIRECT
+  - DOMAIN-SUFFIX,nintendo.com,DIRECT
+  - DOMAIN-SUFFIX,nintendo.net,DIRECT
+  - DOMAIN-SUFFIX,nintendo.co.jp,DIRECT
+  - DOMAIN-SUFFIX,minecraft.net,DIRECT
+  - DOMAIN-SUFFIX,minecraftservices.com,DIRECT
+  - DOMAIN-SUFFIX,mojang.com,DIRECT
+  - DOMAIN-SUFFIX,unrealengine.com,DIRECT
+  - DOMAIN-SUFFIX,epicgames.dev,DIRECT # Epic Online Services
+  - DOMAIN-SUFFIX,pubg.com,DIRECT
+  - DOMAIN-SUFFIX,krafton.com,DIRECT
+  - DOMAIN-SUFFIX,bungie.net,DIRECT
+  - DOMAIN-SUFFIX,warframe.com,DIRECT
+  - DOMAIN-SUFFIX,pathofexile.com,DIRECT
+  - DOMAIN-SUFFIX,crytek.com,DIRECT
+  - DOMAIN-SUFFIX,huntshowdown.com,DIRECT
+  - DOMAIN-SUFFIX,facepunch.com,DIRECT # Rust
+  - DOMAIN-SUFFIX,ppy.sh,DIRECT # osu!
+  - DOMAIN-SUFFIX,wargaming.net,DIRECT
+  - DOMAIN-SUFFIX,worldoftanks.eu,DIRECT
+  - DOMAIN-SUFFIX,tankionline.com,DIRECT
+  - DOMAIN-SUFFIX,gaijin.net,DIRECT
+  - DOMAIN-SUFFIX,gaijinent.com,DIRECT
+  - DOMAIN-SUFFIX,warthunder.com,DIRECT
+  - DOMAIN-SUFFIX,mihoyo.com,DIRECT
+  - DOMAIN-SUFFIX,hoyoverse.com,DIRECT
+  - DOMAIN-SUFFIX,hoyolab.com,DIRECT
+  - DOMAIN-SUFFIX,yuanshen.com,DIRECT
+  - DOMAIN-SUFFIX,kurogame.com,DIRECT
+  - DOMAIN-SUFFIX,kurogame.net,DIRECT
+  - DOMAIN-SUFFIX,netease.com,DIRECT
+  - DOMAIN-SUFFIX,easebar.com,DIRECT # Marvel Rivals / NetEase
+  - DOMAIN-SUFFIX,levelinfinite.com,DIRECT
+  - DOMAIN-SUFFIX,activision.com,DIRECT
+  - DOMAIN-SUFFIX,callofduty.com,DIRECT
+  - DOMAIN-SUFFIX,demonware.net,DIRECT
+  # 4.3 Анти-читы и сетевые бэкенды (иначе матчмейкинг уезжает в прокси)
+  - DOMAIN-SUFFIX,easyanticheat.net,DIRECT
+  - DOMAIN-SUFFIX,battleye.com,DIRECT
+  - DOMAIN-SUFFIX,anticheatexpert.com,DIRECT
+  - DOMAIN-SUFFIX,playfab.com,DIRECT
+  - DOMAIN-SUFFIX,playfabapi.com,DIRECT
+  - DOMAIN-SUFFIX,photonengine.com,DIRECT
+  - DOMAIN-SUFFIX,photonengine.io,DIRECT
+  # 4.4 Игры по имени процесса
+  - RULE-SET,games,DIRECT # общая игровая категория RoscomVPN
+  - PROCESS-NAME,aces.exe,DIRECT # War Thunder
+  - PROCESS-NAME,WorldOfWarships.exe,DIRECT
+  - PROCESS-NAME,WorldOfWarships64.exe,DIRECT
+  - PROCESS-NAME,Destiny2.exe,DIRECT
+  - PROCESS-NAME,warframe.x64.exe,DIRECT
+  - PROCESS-NAME,PathOfExile_x64.exe,DIRECT
+  - PROCESS-NAME,PathOfExileSteam.exe,DIRECT
+  - PROCESS-NAME,Palworld.exe,DIRECT
+  - PROCESS-NAME,Terraria.exe,DIRECT
+  - PROCESS-NAME,factorio.exe,DIRECT
+  - PROCESS-NAME,LostArk.exe,DIRECT
+  - PROCESS-NAME,ffxiv_dx11.exe,DIRECT
+  - PROCESS-NAME,ModernWarfare.exe,DIRECT
+  - PROCESS-NAME,cod.exe,DIRECT
+  - PROCESS-NAME,bf2042.exe,DIRECT
+  - PROCESS-NAME,Battlefield6.exe,DIRECT
+  - PROCESS-NAME,DeltaForceClient-Win64-Shipping.exe,DIRECT
+  - PROCESS-NAME,SquadGame.exe,DIRECT
+  - PROCESS-NAME,ArmaReforger.exe,DIRECT
+  - PROCESS-NAME,DayZ_x64.exe,DIRECT
+  - PROCESS-NAME,GTAVEnhanced.exe,DIRECT
+  # Deadlock (Valve)
+  - PROCESS-NAME,deadlock.exe,DIRECT
+  # Сети Valve (AS32590) — Steam Datagram Relay / игровые серверы
+  - IP-CIDR,155.133.224.0/19,DIRECT,no-resolve
+  - IP-CIDR,162.254.192.0/21,DIRECT,no-resolve
+  - IP-CIDR,185.25.180.0/22,DIRECT,no-resolve
+  - IP-CIDR,146.66.152.0/21,DIRECT,no-resolve
+  - IP-CIDR,208.64.200.0/22,DIRECT,no-resolve
+  - IP-CIDR,208.78.164.0/22,DIRECT,no-resolve
+  - IP-CIDR,192.69.96.0/22,DIRECT,no-resolve
+  - IP-CIDR,205.196.6.0/24,DIRECT,no-resolve
+  - IP-CIDR,103.10.124.0/23,DIRECT,no-resolve
+  - IP-CIDR,103.28.54.0/23,DIRECT,no-resolve
+  - IP-CIDR,45.121.184.0/22,DIRECT,no-resolve
+  - IP-CIDR,190.217.32.0/22,DIRECT,no-resolve
+  # Repo
+  - PROCESS-NAME,repo.exe,DIRECT
+
+  # ============================================================
+  # 5. Прочие сервисы в DIRECT
+  # ============================================================
+  - RULE-SET,twitch-ads,PROXY # домены Twitch Ads — через PROXY (фикс качества), ДОЛЖНО быть выше twitch
+  - RULE-SET,twitch,DIRECT
+  - RULE-SET,microsoft,DIRECT
+  - RULE-SET,apple,DIRECT
+  - RULE-SET,pinterest,DIRECT
+
+  # ============================================================
+  # 6. Российские IP до блокировки QUIC (ловит UDP и трафик по «голому» IP)
+  # ============================================================
+  - RULE-SET,whitelist-ips,DIRECT,no-resolve
+  - RULE-SET,direct-ips,DIRECT,no-resolve
+
+  # ============================================================
+  # 7. YouTube, включая QUIC, до блокировки UDP для остальных сервисов
+  # ============================================================
+  - RULE-SET,youtube,📺 Youtube
+  - AND,((NETWORK,UDP),(DST-PORT,443/853)),REJECT-DROP
+
+  # ============================================================
+  # 8. Сервисы через VPN
+  # ============================================================
+  - RULE-SET,telegram,PROXY
+  - RULE-SET,github,PROXY
+  - RULE-SET,google-play,PROXY
+
+  # ============================================================
+  # 9. Финальные IP-правила и MATCH
+  # ============================================================
+  - RULE-SET,whitelist-ips,DIRECT # домены, которые резолвятся в RU-адреса
+  - RULE-SET,direct-ips,DIRECT
+  - MATCH,PROXY
+
