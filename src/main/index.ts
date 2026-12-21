@@ -19,6 +19,8 @@ import { existsSync, writeFileSync } from 'fs'
 import { isPortable, taskDir } from './utils/dirs'
 import { declineElevation, ELEVATION_DECLINED_ARG } from './utils/elevation'
 import { t } from './utils/i18n'
+import { stopZapret } from './sys/zapret'
+import { isZapretEdition } from './sys/zapret-isolation'
 import {
   cancelLightweightMode,
   createWindow,
@@ -43,7 +45,7 @@ const elevationDeclinedByArg = process.argv.includes(ELEVATION_DECLINED_ARG)
 
 // The logon task runs the launcher in every permission mode, not only when the elevation task
 // is set up below
-if (process.platform === 'win32' && !is.dev) {
+if (process.platform === 'win32' && !is.dev && !isZapretEdition) {
   try {
     syncTaskLauncherSync()
   } catch {
@@ -59,6 +61,7 @@ const serviceMode =
 if (
   process.platform === 'win32' &&
   !is.dev &&
+  !isZapretEdition &&
   !process.argv.includes('noadmin') &&
   !elevationDeclinedByArg &&
   !syncConfig.elevationDeclined &&
@@ -195,6 +198,7 @@ app.on('before-quit', async (e) => {
       isQuitting = true
       cancelLightweightMode()
       triggerSysProxy(false, false)
+      await stopZapret()
       await stopCore()
       app.exit()
       return
@@ -207,6 +211,7 @@ app.on('before-quit', async (e) => {
       isQuitting = true
       cancelLightweightMode()
       triggerSysProxy(false, false)
+      await stopZapret()
       await stopCore()
       app.exit()
     }
@@ -214,6 +219,7 @@ app.on('before-quit', async (e) => {
     isQuitting = true
     cancelLightweightMode()
     triggerSysProxy(false, false)
+    await stopZapret()
     await stopCore()
     app.exit()
   }
@@ -222,6 +228,7 @@ app.on('before-quit', async (e) => {
 powerMonitor.on('shutdown', async () => {
   cancelLightweightMode()
   triggerSysProxy(false, false)
+  await stopZapret()
   await stopCore()
   app.exit()
 })
@@ -260,9 +267,9 @@ app.whenReady().then(async () => {
     app.exit()
     return
   }
-  syncAutoRun().catch(() => {})
+  if (!isZapretEdition) syncAutoRun().catch(() => {})
 
-  if (process.platform === 'win32') {
+  if (process.platform === 'win32' && !isZapretEdition) {
     try {
       writeFileSync(path.join(taskDir(), 'param.txt'), 'empty')
     } catch {

@@ -19,6 +19,7 @@ import { ElevationCancelledError, startElevated } from '../utils/elevation'
 let downloadCancelToken: CancelTokenSource | null = null
 
 export async function checkUpdate(): Promise<AppVersion | undefined> {
+  if (app.getVersion().includes('-zapret.')) return undefined
   const { 'mixed-port': mixedPort = 0 } = (await getRuntimeConfig()) ?? {}
   const url = 'https://github.com/coolcoala/koala-clash/releases/latest/download/latest.yml'
   const res = await axios.get(url, {

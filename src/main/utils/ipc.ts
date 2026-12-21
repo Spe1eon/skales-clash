@@ -116,6 +116,14 @@ import { getIconDataURL, getImageDataURL } from './icon'
 import { getAppName } from './appName'
 import { setLanguage, t } from './i18n'
 import { updateApplicationMenu } from '../resolve/menu'
+import {
+  checkZapretProfile,
+  getZapretStatus,
+  prepareVpnConnection,
+  setZapretParallel,
+  startZapret,
+  stopZapret
+} from '../sys/zapret'
 
 function ipcErrorWrapper<T>( // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fn: (...args: any[]) => Promise<T> // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -145,6 +153,14 @@ function ipcErrorWrapper<T>( // eslint-disable-next-line @typescript-eslint/no-e
   }
 }
 export function registerIpcMainHandlers(): void {
+  ipcMain.handle('getZapretStatus', ipcErrorWrapper(getZapretStatus))
+  ipcMain.handle('startZapret', (_event, profile: string) => ipcErrorWrapper(startZapret)(profile))
+  ipcMain.handle('stopZapret', ipcErrorWrapper(stopZapret))
+  ipcMain.handle('prepareVpnConnection', ipcErrorWrapper(prepareVpnConnection))
+  ipcMain.handle('setZapretParallel', (_event, enabled: boolean) =>
+    ipcErrorWrapper(setZapretParallel)(enabled)
+  )
+  ipcMain.handle('checkZapretProfile', ipcErrorWrapper(checkZapretProfile))
   ipcMain.handle('mihomoVersion', ipcErrorWrapper(mihomoVersion))
   ipcMain.handle('mihomoConfig', ipcErrorWrapper(mihomoConfig))
   ipcMain.handle('mihomoCloseConnection', (_e, id) => ipcErrorWrapper(mihomoCloseConnection)(id))

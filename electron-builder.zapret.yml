@@ -1,0 +1,25 @@
+appId: com.koala-clash.zapret
+productName: Koala Zapret
+directories:
+  buildResources: build
+  output: ../koala-zapret-build-r3
+extraMetadata:
+  version: 1.7.5-zapret.3
+files:
+  - 'out/**'
+  - 'resources/**'
+electronLanguages:
+  - en
+  - en-US
+  - ru
+extraResources:
+  - from: ./extra/
+    to: ''
+    filter:
+      - '**/*'
+      - '!split-tunnel'
+      - '!split-tunnel/**'
+win:
+  signExecutable: false
+  requestedExecutionLevel: requireAdministrator
+publish: []

@@ -13,6 +13,7 @@ import {
   type ServiceSysproxyEvent
 } from '../service/api'
 import { t } from '../utils/i18n'
+import { assertMihomoTransportAllowed } from './zapret-isolation'
 
 let defaultBypass: string[]
 let triggerSysProxyTimer: NodeJS.Timeout | null = null
@@ -24,6 +25,7 @@ let guardActive = false
 const execFilePromise = promisify(execFile)
 
 export async function triggerSysProxy(enable: boolean, onlyActiveDevice: boolean): Promise<void> {
+  if (enable) assertMihomoTransportAllowed()
   if (net.isOnline()) {
     if (enable) {
       await setSysProxy(onlyActiveDevice)
@@ -32,7 +34,10 @@ export async function triggerSysProxy(enable: boolean, onlyActiveDevice: boolean
     }
   } else {
     if (triggerSysProxyTimer) clearTimeout(triggerSysProxyTimer)
-    triggerSysProxyTimer = setTimeout(() => triggerSysProxy(enable, onlyActiveDevice), 5000)
+    triggerSysProxyTimer = setTimeout(
+      () => void triggerSysProxy(enable, onlyActiveDevice).catch(console.error),
+      5000
+    )
   }
 }
 
@@ -139,6 +144,8 @@ async function setSysProxy(onlyActiveDevice: boolean): Promise<void> {
 }
 
 export async function disableSysProxy(onlyActiveDevice: boolean): Promise<void> {
+  if (triggerSysProxyTimer) clearTimeout(triggerSysProxyTimer)
+  triggerSysProxyTimer = null
   await stopPacServer()
   watchGuard(false)
   const { corePermissionMode } = await getAppConfig()

@@ -1,12 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { isConnectionSwitchBlocked, setConnectionEnabled } from '@renderer/utils/connection'
 
-const { applyPorts, triggerSysProxy } = vi.hoisted(() => ({
+const { applyPorts, prepareVpnConnection, triggerSysProxy } = vi.hoisted(() => ({
   applyPorts: vi.fn(),
+  prepareVpnConnection: vi.fn(),
   triggerSysProxy: vi.fn()
 }))
 vi.mock('@renderer/utils/ipc', () => ({
   mihomoApplyPorts: applyPorts,
+  prepareVpnConnection,
   triggerSysProxy,
   updateTrayIcon: vi.fn()
 }))
@@ -30,6 +32,9 @@ it.each(['elevated', 'service'] as const)('supports Mihomo TUN in %s mode', asyn
   const deps = fixture(mode)
   await setConnectionEnabled(true, deps)
   expect(deps.patchControledMihomoConfig).toHaveBeenCalledWith({ tun: { enable: true } })
+  expect(prepareVpnConnection.mock.invocationCallOrder[0]).toBeLessThan(
+    deps.patchControledMihomoConfig.mock.invocationCallOrder[0]
+  )
   expect(applyPorts).not.toHaveBeenCalled()
   expect(triggerSysProxy).not.toHaveBeenCalled()
 })
@@ -39,6 +44,7 @@ it('allows switching off an active TUN', async () => {
   await setConnectionEnabled(false, { ...deps, controledMihomoConfig: { tun: { enable: true } } })
   expect(deps.patchControledMihomoConfig).toHaveBeenCalledWith({ tun: { enable: false } })
   expect(applyPorts).not.toHaveBeenCalled()
+  expect(prepareVpnConnection).not.toHaveBeenCalled()
 })
 
 it('closes the ports once when the system proxy mode goes off with TUN', async () => {

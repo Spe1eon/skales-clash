@@ -1,4 +1,17 @@
 # Koala Clash
+
+## Koala Zapret for Windows x64
+
+This fork integrates the published Flowseal 2.0.0 profiles with Koala Clash. Open
+`Koala Zapret.exe` and choose **Zapret** in the sidebar. The regular **Enable**
+button switches from standalone Zapret to the usual Koala connection. Enable
+**Allow Zapret alongside VPN** to keep both running. VPN traffic follows the
+subscription's routing rules.
+
+The Zapret menu supports changing the active profile and checking the public
+Discord API and Gateway. The checks do not join calls or verify screen sharing.
+Windows build instructions are in [the supervisor build guide](native/zapret-supervisor/BUILD.md).
+
 <p align="center">
   <img src="./build/icon.png" alt="Clash" width="128" />
   <br>

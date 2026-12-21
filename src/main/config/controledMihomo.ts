@@ -7,6 +7,7 @@ import { PORT_KEYS } from './ports'
 import { setPublicDNS, recoverDNS } from '../sys/dns'
 import { patchMihomoConfig, applyLogLevel } from '../core/mihomoApi'
 import { deepMerge } from '../utils/merge'
+import { assertMihomoTransportAllowed } from '../sys/zapret-isolation'
 
 export { getControledMihomoConfig } from './mihomoStore'
 
@@ -40,6 +41,7 @@ export async function removeLegacyControledMihomoKeys(): Promise<void> {
 }
 
 export async function patchControledMihomoConfig(patch: Partial<MihomoConfig>): Promise<void> {
+  if (patch.tun?.enable) assertMihomoTransportAllowed()
   const controledMihomoConfig = await getControledMihomoConfig()
   const previousTunEnabled = controledMihomoConfig.tun?.enable ?? false
   const patchToMerge = JSON.parse(JSON.stringify(patch)) as Partial<MihomoConfig>

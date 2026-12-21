@@ -1,4 +1,9 @@
-import { mihomoApplyPorts, triggerSysProxy, updateTrayIcon } from '@renderer/utils/ipc'
+import {
+  mihomoApplyPorts,
+  prepareVpnConnection,
+  triggerSysProxy,
+  updateTrayIcon
+} from '@renderer/utils/ipc'
 
 interface ConnectionDeps {
   appConfig?: AppConfig
@@ -45,11 +50,12 @@ export async function setConnectionEnabled(enable: boolean, deps: ConnectionDeps
   const { enable: writeSysProxy = true } = sysProxy || {}
 
   if (enable) {
+    if (isConnectionSwitchBlocked(appConfig, mixedPort)) return
+    await prepareVpnConnection()
     if (mainSwitchMode === 'tun') {
       // The same patch opens the ports, the core needs no reload
       await patchControledMihomoConfig({ tun: { enable: true } })
     } else {
-      if (isConnectionSwitchBlocked(appConfig, mixedPort)) return
       await patchAppConfig({ proxyMode: true })
       await mihomoApplyPorts()
       if (writeSysProxy) {

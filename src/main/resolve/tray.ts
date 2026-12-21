@@ -1,3 +1,4 @@
+import { prepareVpnConnection } from '../sys/zapret'
 import {
   changeCurrentProfile,
   getAppConfig,
@@ -229,12 +230,14 @@ async function toggleConnection(): Promise<void> {
   const tunEnabled = tun?.enable ?? false
   try {
     if (!tunEnabled && !proxyMode) {
+      if (mainSwitchMode !== 'tun' && writeSysProxy && sysProxyMode === 'manual' && mixedPort === 0)
+        return
+      await prepareVpnConnection()
       if (mainSwitchMode === 'tun') {
         // The same patch opens the ports, the core needs no reload
         await patchControledMihomoConfig({ tun: { enable: true } })
       } else {
         // A manual system proxy points at the mixed port: with that port closed there is nothing to turn on
-        if (writeSysProxy && sysProxyMode === 'manual' && mixedPort === 0) return
         await patchAppConfig({ proxyMode: true })
         await mihomoApplyPorts()
         if (writeSysProxy) await triggerSysProxy(true, onlyActiveDevice)
@@ -383,6 +386,7 @@ export const buildContextMenu = async (): Promise<Menu> => {
                 type: 'radio' as const,
                 checked: mode === 'rule',
                 click: async (): Promise<void> => {
+                  await prepareVpnConnection()
                   await patchControledMihomoConfig({ mode: 'rule' })
                   await patchMihomoConfig({ mode: 'rule' })
                   mainWindow?.webContents.send('controledMihomoConfigUpdated')
@@ -397,6 +401,7 @@ export const buildContextMenu = async (): Promise<Menu> => {
                 type: 'radio' as const,
                 checked: mode === 'global',
                 click: async (): Promise<void> => {
+                  await prepareVpnConnection()
                   await patchControledMihomoConfig({ mode: 'global' })
                   await patchMihomoConfig({ mode: 'global' })
                   mainWindow?.webContents.send('controledMihomoConfigUpdated')

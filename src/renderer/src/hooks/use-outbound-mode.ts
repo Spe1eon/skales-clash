@@ -2,7 +2,11 @@ import { useCallback } from 'react'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { useGroups } from '@renderer/hooks/use-groups'
-import { mihomoCloseAllConnections, patchMihomoConfig } from '@renderer/utils/ipc'
+import {
+  mihomoCloseAllConnections,
+  patchMihomoConfig,
+  prepareVpnConnection
+} from '@renderer/utils/ipc'
 
 interface UseOutboundModeResult {
   mode: OutboundMode | undefined
@@ -19,6 +23,7 @@ export const useOutboundMode = (): UseOutboundModeResult => {
 
   const setMode = useCallback(
     async (mode: OutboundMode): Promise<void> => {
+      await prepareVpnConnection()
       await patchControledMihomoConfig({ mode })
       await patchMihomoConfig({ mode })
       if (autoCloseConnection) {

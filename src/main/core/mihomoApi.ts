@@ -8,6 +8,7 @@ import { calcTraffic } from '../utils/calc'
 import { generateProfile } from './factory'
 import { getRuntimeConfig } from './runtimeConfig'
 import { mihomoIpcPath, mihomoWorkConfigPath } from '../utils/dirs'
+import { assertMihomoTransportAllowed } from '../sys/zapret-isolation'
 import { createServiceWebSocket, createSignedServiceAxios } from '../service/api'
 import { safeSend } from '../utils/safeSend'
 import { debounce } from '../utils/debounce'
@@ -111,6 +112,7 @@ export const mihomoConfig = async (): Promise<ControllerConfigs> => {
 }
 
 export const patchMihomoConfig = async (patch: Partial<ControllerConfigs>): Promise<void> => {
+  if (patch.tun?.enable) assertMihomoTransportAllowed()
   const instance = await getAxios()
   return await instance.patch('/configs', patch)
 }

@@ -14,6 +14,7 @@ import { triggerSysProxy } from '../sys/sysproxy'
 import { quitWithoutCore } from '../core/manager'
 import { getMixedPort } from '../core/factory'
 import { updateTrayIcon } from './tray'
+import { prepareVpnConnection } from '../sys/zapret'
 
 export async function registerShortcut(
   oldShortcut: string,
@@ -53,6 +54,7 @@ export async function registerShortcut(
         }
         try {
           if (enable) {
+            await prepareVpnConnection()
             await patchAppConfig({ proxyMode: true })
             await mihomoApplyPorts()
             if (writeSysProxy) {
@@ -82,6 +84,7 @@ export async function registerShortcut(
         const { tun } = await getControledMihomoConfig()
         const enable = tun?.enable ?? false
         try {
+          if (!enable) await prepareVpnConnection()
           await patchControledMihomoConfig({ tun: { enable: !enable } })
           new Notification({
             title: !enable ? t('notification.tunEnabled') : t('notification.tunDisabled')
@@ -97,6 +100,7 @@ export async function registerShortcut(
     }
     case 'ruleModeShortcut': {
       return globalShortcut.register(newShortcut, async () => {
+        await prepareVpnConnection()
         await patchControledMihomoConfig({ mode: 'rule' })
         new Notification({
           title: t('notification.switchedToRuleMode')
@@ -109,6 +113,7 @@ export async function registerShortcut(
       return globalShortcut.register(newShortcut, async () => {
         const profile = await getCurrentProfileItem()
         if (profile.globalMode === false) return
+        await prepareVpnConnection()
         await patchControledMihomoConfig({ mode: 'global' })
         new Notification({
           title: t('notification.switchedToGlobalMode')

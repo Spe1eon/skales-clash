@@ -5,6 +5,7 @@ import { parseYaml, stringifyYaml } from '../utils/yaml'
 import { deepMerge } from '../utils/merge'
 import { defaultConfig } from '../utils/template'
 import { encryptString, isEncrypted } from '../utils/encrypt'
+import { assertMihomoTransportAllowed } from '../sys/zapret-isolation'
 
 let appConfig: AppConfig | undefined
 let pending: Promise<void> = Promise.resolve()
@@ -109,6 +110,7 @@ export async function getAppConfig(force = false): Promise<AppConfig> {
 
 export function patchAppConfig(patch: Partial<AppConfig>): Promise<void> {
   return enqueue(async () => {
+    if (patch.proxyMode) assertMihomoTransportAllowed()
     const current = appConfig ?? (await readConfig())
     const next = deepMerge(structuredClone(current), patch)
     const encrypted = await encryptConfig(next)

@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { TitleBarOverlayOptions } from 'electron'
+import type { ZapretCheck, ZapretStatus } from '../../../shared/zapret'
 
 // Listens to a message from the main process and returns the function that stops listening.
 // ipcRenderer.removeListener cannot do that from here: the context bridge hands the preload a new
@@ -41,6 +42,30 @@ function ipcErrorWrapper(response: any): any {
 
 export async function mihomoVersion(): Promise<ControllerVersion> {
   return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('mihomoVersion'))
+}
+
+export async function getZapretStatus(): Promise<ZapretStatus> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('getZapretStatus'))
+}
+
+export async function startZapret(profile: string): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('startZapret', profile))
+}
+
+export async function stopZapret(): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('stopZapret'))
+}
+
+export async function prepareVpnConnection(): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('prepareVpnConnection'))
+}
+
+export async function setZapretParallel(enabled: boolean): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('setZapretParallel', enabled))
+}
+
+export async function checkZapretProfile(): Promise<ZapretCheck> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('checkZapretProfile'))
 }
 
 export async function mihomoConfig(): Promise<ControllerConfigs> {
