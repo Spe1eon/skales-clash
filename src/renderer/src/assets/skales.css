@@ -1,0 +1,87 @@
+:root {
+  --radius: 0.75rem;
+  --app-bg: #edf2fc;
+  --background: #f5f8ff;
+  --foreground: #101629;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #193f96;
+  --primary-foreground: #ffffff;
+  --muted: #e4ebfb;
+  --muted-foreground: #495b7b;
+  --accent: #dce7ff;
+  --stroke: #d2ddf1;
+  --ring: #4678e6;
+  --switch-on: #295aca;
+  --switch-on-hover: #1948b4;
+  --switch-knob: #fff;
+  --switch-knob-shadow: #06173855;
+  --stroke-power-off: #8899c0;
+  --gradient-start-power-off: #8092b9;
+  --gradient-end-power-off: #34446f;
+  --stroke-power-on: #6498f6;
+  --gradient-start-power-on: #5488ff;
+  --gradient-end-power-on: #1942ba;
+  --profile-active: #dce9ff;
+  --stroke-profile-active: #749ee9;
+  --success: #107150;
+  --success-foreground: white;
+  --warning: #965300;
+  --warning-foreground: white;
+  --destructive: #b42439;
+  --destructive-foreground: white;
+  --glow: #739cfc36;
+  --glow-secondary: #9c79ea24;
+  --glow-edge: #51c6ed30;
+}
+
+.dark {
+  --app-bg: #0b101f;
+  --background: #0e1526;
+  --foreground: #edf1fc;
+  --card: #141c2e;
+  --popover: #182238;
+  --primary: #edf1fc;
+  --primary-foreground: #0b101f;
+  --muted: #1c2841;
+  --muted-foreground: #a2aec6;
+  --accent: #25375b;
+  --stroke: #26324a;
+  --ring: #80aaff;
+  --switch-on: #3e71e2;
+  --switch-on-hover: #5685ef;
+  --stroke-power-off: #536489;
+  --profile-active: #1c3770;
+  --stroke-profile-active: #4877d2;
+  --success: #65e2bd;
+  --success-foreground: #08251e;
+  --warning: #ffb020;
+  --warning-foreground: #241700;
+  --destructive: #ff94a0;
+  --destructive-foreground: #39091a;
+  --glow: #1e50cb50;
+  --glow-secondary: #6a3bc044;
+  --glow-edge: #007faa42;
+}
+
+:root,
+.dark {
+  --map-surface: var(--app-bg);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --border: var(--stroke);
+  --input: var(--stroke);
+  --profile-inactive: var(--card);
+  --stroke-profile-inactive: var(--stroke);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}

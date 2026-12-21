@@ -78,7 +78,7 @@ private struct Host {
 private final class Status: NSObject, NSApplicationDelegate {
     let host: Host
     let russian = CommandLine.arguments[3].lowercased().hasPrefix("ru")
-    let title = "Koala Clash · Mihomo"
+    let title = "Skales Clash · Mihomo"
     let menu = NSMenu()
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private var parentExit: DispatchSourceProcess?
@@ -175,7 +175,7 @@ private final class Status: NSObject, NSApplicationDelegate {
         launch = nil
         for entry in menu.items where entry.action != nil { entry.isEnabled = true }
         let alert = NSAlert()
-        alert.messageText = russian ? "Не удалось открыть Koala Clash" : "Could not open Koala Clash"
+        alert.messageText = russian ? "Не удалось открыть Skales Clash" : "Could not open Skales Clash"
         alert.informativeText = russian
             ? "Проверьте, что приложение доступно, и повторите попытку."
             : "Check that the application is still installed and try again."

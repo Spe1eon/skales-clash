@@ -31,6 +31,20 @@ export default {
     invalidHostnameChars: 'Имя хоста содержит недопустимые символы'
   },
 
+  zapret: {
+    start: 'Включить Zapret',
+    stop: 'Выключить Zapret',
+    idle: 'Выключен',
+    starting: 'Запуск…',
+    running: 'Включён',
+    stopping: 'Остановка…',
+    scanning: 'Проверка профилей',
+    settings: 'Настройки Zapret',
+    profile: 'Профиль',
+    parallel: 'Вместе с VPN',
+    apply: 'Применить профиль'
+  },
+
   sider: {
     home: 'Главная',
     proxyGroup: 'Группы прокси',
@@ -102,6 +116,9 @@ export default {
 
   pages: {
     home: {
+      connectVpn: 'Подключить VPN',
+      disconnectVpn: 'Отключить VPN',
+      addVpn: 'Добавьте профиль для подключения к VPN.',
       disconnected: 'Отключено',
       connecting: 'Подключение…',
       connected: 'Подключено',
@@ -290,7 +307,7 @@ export default {
         hintDomain: 'Только этот адрес, без поддоменов',
         hintDomainHost: 'Только {{host}}, без поддоменов',
         hintKeyword: 'Любой адрес, в котором есть это слово',
-        hintProcess: 'Приложение появится в списке, когда подключится через Koala Clash',
+        hintProcess: 'Приложение появится в списке, когда подключится через Skales Clash',
         apps: 'Приложения',
         showApps: 'Показать приложения',
         hintGeoip: 'Код страны из двух букв',
@@ -354,7 +371,7 @@ export default {
   modal: {
     pleaseConfirm: 'Подтвердите действие',
     confirmImportProfile: 'Добавить подписку?',
-    confirmQuit: 'Выйти из Koala Clash?',
+    confirmQuit: 'Выйти из Skales Clash?',
     quitWarning: 'Прокси перестанет работать',
     quickQuitHint: 'Чтобы выйти без этого вопроса, нажмите {{keys}} дважды или удерживайте',
     nameLabel: 'Имя: {{name}}',
@@ -363,7 +380,7 @@ export default {
       'Добавляйте подписки только из надёжных источников: подписка решает, через какие серверы пойдёт ваш трафик',
     adminRequired: 'Нужны права администратора',
     adminRequiredDesc:
-      'Для TUN Koala Clash нужно один раз запустить от имени администратора. Если отказаться, приложение будет работать через системный прокси и больше не спросит. Права можно выдать позже: Настройки → Ядро → Права.',
+      'Для TUN Skales Clash нужно один раз запустить от имени администратора. Если отказаться, приложение будет работать через системный прокси и больше не спросит. Права можно выдать позже: Настройки → Ядро → Права.',
     restartAsAdmin: 'Перезапустить от имени администратора',
     continueWithoutAdmin: 'Продолжить без прав администратора'
   },
@@ -398,7 +415,7 @@ export default {
       fromProfileHint: 'Значение взято из профиля. Измените его, чтобы задать своё',
       backToProfile: 'Вернуть значение профиля ({{value}})',
       restartNow: 'Перезапустить',
-      restartDescription: 'Koala Clash перезапустится, чтобы применить изменение.'
+      restartDescription: 'Skales Clash перезапустится, чтобы применить изменение.'
     },
     connection: {
       title: 'Подключение',
@@ -426,7 +443,7 @@ export default {
         'Смешанный порт выключен (0), и системному прокси некуда направлять трафик. Задайте порт в разделе <goto>Порты и доступ</goto>',
       writeSysProxy: 'Прописывать прокси в системе',
       writeSysProxyOff:
-        'Koala Clash только слушает порт {{port}}, укажите его в приложениях вручную',
+        'Skales Clash только слушает порт {{port}}, укажите его в приложениях вручную',
       whatToProxy: 'Что проксировать',
       allButBypass: 'Всё, кроме исключений',
       pac: 'PAC-скрипт',
@@ -549,7 +566,7 @@ export default {
       serviceMode: 'Системная служба',
       task: 'Задача в планировщике',
       taskOn: 'Создана',
-      taskOff: 'Не создана. Koala Clash перезапустится от имени администратора и создаст её',
+      taskOff: 'Не создана. Skales Clash перезапустится от имени администратора и создаст её',
       permission: 'Права ядра',
       permissionOn: 'Выданы',
       permissionOff: 'Не выданы, без них TUN не работает',
@@ -594,7 +611,7 @@ export default {
       permissionGranted: 'Права ядра выданы',
       grantTitle: 'Запускать ядро через планировщик задач?',
       grantDescription:
-        'Koala Clash закроется. Затем один раз запустите его от имени администратора',
+        'Skales Clash закроется. Затем один раз запустите его от имени администратора',
       grantConfirm: 'Закрыть приложение',
       ungrantTitle: 'Отключить запуск через планировщик задач?',
       ungrantDescription: 'Без него TUN может работать некорректно',
@@ -698,7 +715,7 @@ export default {
       reset: 'Сбросить приложение',
       resetHint: 'Удалит все профили и настройки. Отменить нельзя.',
       resetButton: 'Сбросить…',
-      resetTitle: 'Сбросить Koala Clash?',
+      resetTitle: 'Сбросить Skales Clash?',
       resetDescription: 'Все профили и настройки удалятся. Отменить нельзя.',
       resetConfirm: 'Сбросить всё'
     }
@@ -831,14 +848,14 @@ export default {
     whatsNew: 'Что нового',
     details: 'Подробнее',
     hide: 'Скрыть',
-    restartHint: 'Koala Clash перезапустится, подключение ненадолго прервётся',
+    restartHint: 'Skales Clash перезапустится, подключение ненадолго прервётся',
     openOnGitHub: 'Открыть на GitHub',
     retry: 'Повторить',
     downloading: 'Загрузка {{progress}} %',
     downloadLabel: 'Загрузка обновления',
     cancelDownload: 'Отменить загрузку',
     checking: 'Проверка файла…',
-    installing: 'Установка, Koala Clash сейчас перезапустится',
+    installing: 'Установка, Skales Clash сейчас перезапустится',
     failed: 'Не удалось обновить'
   },
 
@@ -895,13 +912,13 @@ export default {
     sidebarHomeDesc: 'Отсюда всегда можно вернуться к кнопке подключения.',
     supportTitle: 'Поддержка',
     supportDesc: 'Нажмите, чтобы связаться с поддержкой провайдера.',
-    welcome: 'Добро пожаловать в Koala Clash',
+    welcome: 'Добро пожаловать в Skales Clash',
     welcomeDesc: 'Покажем, как подключиться и где что находится. Нажмите «Далее», чтобы начать.',
     tutorialEnd: 'Всё готово',
     tutorialEndDesc: 'Если что-то не работает, напишите в поддержку провайдера.'
   },
 
   trayMenu: {
-    openWindow: 'Открыть Koala Clash'
+    openWindow: 'Открыть Skales Clash'
   }
 }

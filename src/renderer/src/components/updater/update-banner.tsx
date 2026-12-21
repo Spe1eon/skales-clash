@@ -162,7 +162,7 @@ const UpdateBanner: React.FC<Props> = ({ latest }) => {
   const idle = phase === 'ready' || phase === 'failed'
 
   const openRelease = (): void => {
-    window.open(`https://github.com/coolcoala/koala-clash/releases/tag/${latest.version}`)
+    window.open(`https://github.com/Spe1eon/skales-clash/releases/tag/${latest.version}`)
   }
 
   const startUpdate = async (): Promise<void> => {

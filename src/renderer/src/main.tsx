@@ -61,9 +61,9 @@ const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
 if (import.meta.env.MODE === 'profiling') {
   root.render(
     <React.Profiler
-      id="Koala"
+      id="Skales"
       onRender={(_id, phase, duration, _base, start) => {
-        performance.measure(`Koala React ${phase}`, { start, duration })
+        performance.measure(`Skales React ${phase}`, { start, duration })
       }}
     >
       {tree}

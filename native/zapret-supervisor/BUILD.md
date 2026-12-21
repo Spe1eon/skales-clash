@@ -1,4 +1,4 @@
-# Koala Zapret for Windows x64
+# Skales Clash for Windows x64
 
 The Windows app uses a Job Object to own the upstream foreground process.
 Flowseal 2.0.0 files are staged from the pinned tag. The staging script leaves
@@ -8,7 +8,7 @@ a foreground call. It omits the update check and global TCP-setting helper.
 ```powershell
 git clone --depth 1 --branch 2.0.0 https://github.com/Flowseal/zapret-discord-youtube.git ../flowseal-zapret-2.0.0
 python scripts/stage-flowseal-zapret.py ../flowseal-zapret-2.0.0
-go -C native/zapret-supervisor build -trimpath -o ../../extra/zapret/koala-zapret-supervisor.exe .
+go -C native/zapret-supervisor build -trimpath -o ../../extra/zapret/skales-zapret-supervisor.exe .
 bun install --frozen-lockfile
 bun run build:app
 bun x --no-install electron-builder --dir --win --x64 --publish never --config electron-builder.zapret.yml

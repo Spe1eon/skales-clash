@@ -1,4 +1,4 @@
-# Koala Clash 1.7.1 · проверка надёжности и производительности
+# Skales Clash 1.7.1 · проверка надёжности и производительности
 
 Исходная версия — [3cc85a5c](https://github.com/coolcoala/koala-clash/commit/3cc85a5cf063aa4039d9bad268af1fe4011199f0). Проверка от 12 декабря 2026 года.
 
@@ -41,12 +41,12 @@ Vite собирает обработчики Monaco 0.58 из локальных
 
 В Linux без дисплея запустите `xvfb-run -a bun run test:electron`. В тестах используются временные данные и имитация ответов основного процесса. Ни системный прокси, ни TUN не переключаются.
 
-В [Perfetto](https://perfetto.dev/docs/getting-started/command-line-analysis) откройте локальный файл `out/test-results/renderer.pftrace`. События React Profiler начинаются с `Koala React`. Для анализа через Trace Processor используйте запрос
+В [Perfetto](https://perfetto.dev/docs/getting-started/command-line-analysis) откройте локальный файл `out/test-results/renderer.pftrace`. События React Profiler начинаются с `Skales React`. Для анализа через Trace Processor используйте запрос
 
 ```sql
 SELECT name, count(*) AS renders, round(max(dur) / 1000000.0, 2) AS max_ms
 FROM slice
-WHERE name GLOB 'Koala React *'
+WHERE name GLOB 'Skales React *'
 GROUP BY name
 ```
 

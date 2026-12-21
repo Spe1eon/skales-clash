@@ -156,7 +156,7 @@ export function DownloadOptions(props: {
           id="profile-ua"
           spellCheck={false}
           className="h-9 font-mono text-[12.5px] md:text-[12.5px]"
-          placeholder={`koala-clash/${version}`}
+          placeholder={`skales-clash/${version}`}
           value={props.ua}
           onChange={(e) => props.onUaChange(e.target.value)}
         />

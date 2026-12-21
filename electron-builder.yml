@@ -1,5 +1,5 @@
-appId: com.koala-clash
-productName: Koala Clash
+appId: com.skales-clash
+productName: Skales Clash
 directories:
   buildResources: build
 # electron-builder adds package.json and production node_modules on its own
@@ -15,11 +15,11 @@ extraResources:
   - from: './extra/'
     to: ''
 protocols:
-  name: 'Koala Clash URI Scheme'
+  name: 'Skales Clash URI Scheme'
   schemes:
     - 'clash'
     - 'mihomo'
-    - 'koala-clash'
+    - 'skales-clash'
 win:
   target:
     - nsis
@@ -59,8 +59,8 @@ pkg:
 linux:
   desktop:
     entry:
-      Name: Koala Clash
-      MimeType: 'x-scheme-handler/clash;x-scheme-handler/mihomo;x-scheme-handler/koala-clash'
+      Name: Skales Clash
+      MimeType: 'x-scheme-handler/clash;x-scheme-handler/mihomo;x-scheme-handler/skales-clash'
   target:
     - deb
     - rpm

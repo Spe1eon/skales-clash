@@ -82,7 +82,7 @@ export async function isRunningAsAdmin(): Promise<boolean> {
   }
 }
 
-// For `do shell script`: the app's own path has a space in it ("Koala Clash.app")
+// For `do shell script`: the app's own path has a space in it ("Skales Clash.app")
 function shellQuote(arg: string): string {
   return `'${arg.replace(/'/g, `'\\''`)}'`
 }

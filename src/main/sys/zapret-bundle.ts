@@ -22,7 +22,7 @@ async function stageBinary(source: string, destination: string): Promise<void> {
   }
   const [bundled, installed] = await Promise.all([readFile(source), readFile(destination)])
   if (!bundled.equals(installed)) {
-    throw new Error(`Файл ${path.basename(destination)} отличается от поставки Koala: ${destination}`)
+    throw new Error(`Файл ${path.basename(destination)} отличается от поставки Skales Clash: ${destination}`)
   }
 }
 

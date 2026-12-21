@@ -31,6 +31,20 @@ export default {
     invalidHostnameChars: 'Hostname contains invalid characters'
   },
 
+  zapret: {
+    start: 'Start Zapret',
+    stop: 'Stop Zapret',
+    idle: 'Off',
+    starting: 'Starting…',
+    running: 'Running',
+    stopping: 'Stopping…',
+    scanning: 'Scanning profiles',
+    settings: 'Zapret settings',
+    profile: 'Profile',
+    parallel: 'Alongside VPN',
+    apply: 'Apply profile'
+  },
+
   sider: {
     home: 'Home',
     proxyGroup: 'Proxy groups',
@@ -102,6 +116,9 @@ export default {
 
   pages: {
     home: {
+      connectVpn: 'Connect VPN',
+      disconnectVpn: 'Disconnect VPN',
+      addVpn: 'Add a profile to connect to a VPN.',
       disconnected: 'Disconnected',
       connecting: 'Connecting…',
       connected: 'Connected',
@@ -156,7 +173,7 @@ export default {
       unknownProcess: 'Unknown',
       emptyActiveTitle: 'No active connections',
       emptyActiveDescription:
-        'Connections will show up here as soon as an app sends traffic through Koala Clash.',
+        'Connections will show up here as soon as an app sends traffic through Skales Clash.',
       emptyClosedTitle: 'No closed connections',
       emptyClosedDescription: 'Finished and closed connections will appear here.',
       emptyProcessesTitle: 'No connections yet',
@@ -283,7 +300,7 @@ export default {
         hintDomain: 'Only this address, no subdomains',
         hintDomainHost: 'Only {{host}}, no subdomains',
         hintKeyword: 'Any address that contains this word',
-        hintProcess: 'An app appears in the list once it connects through Koala Clash',
+        hintProcess: 'An app appears in the list once it connects through Skales Clash',
         apps: 'Apps',
         showApps: 'Show apps',
         hintGeoip: 'Two-letter country code',
@@ -327,7 +344,7 @@ export default {
 
   errorBoundary: {
     title:
-      'Koala Clash crashed. Copy the error details below and include them when you report the problem.',
+      'Skales Clash crashed. Copy the error details below and include them when you report the problem.',
     copyErrorInfo: 'Copy error details',
     stack: 'Stack trace'
   },
@@ -347,7 +364,7 @@ export default {
   modal: {
     pleaseConfirm: 'Confirm',
     confirmImportProfile: 'Import this subscription?',
-    confirmQuit: 'Quit Koala Clash?',
+    confirmQuit: 'Quit Skales Clash?',
     quitWarning: "You'll be disconnected.",
     quickQuitHint: 'To quit without this prompt, press {{keys}} twice or hold it',
     nameLabel: 'Name: {{name}}',
@@ -356,7 +373,7 @@ export default {
       'Import only from a provider you trust. A malicious profile can put your traffic at risk.',
     adminRequired: 'Administrator rights required',
     adminRequiredDesc:
-      "To use TUN, Koala Clash has to run as administrator once to create a scheduled task. Without it, the app works through the system proxy and won't ask again. You can create the task later in Settings → Core.",
+      "To use TUN, Skales Clash has to run as administrator once to create a scheduled task. Without it, the app works through the system proxy and won't ask again. You can create the task later in Settings → Core.",
     restartAsAdmin: 'Restart as administrator',
     continueWithoutAdmin: 'Continue without administrator rights'
   },
@@ -392,7 +409,7 @@ export default {
       fromProfileHint: 'Set by the profile. Change it to use your own value',
       backToProfile: 'Use the profile value ({{value}})',
       restartNow: 'Restart',
-      restartDescription: 'Koala Clash will restart to apply the change.'
+      restartDescription: 'Skales Clash will restart to apply the change.'
     },
     connection: {
       title: 'Connection',
@@ -406,7 +423,7 @@ export default {
       ignoreAdapters: 'Ignore adapters',
       ignoreAdaptersTitle: 'Ignored adapters',
       ignoreAdaptersHint:
-        'When only these adapters are connected, Koala Clash treats the computer as offline',
+        'When only these adapters are connected, Skales Clash treats the computer as offline',
       adapterPlaceholder: 'Adapter name',
       methods: 'Connection methods',
       tunHint: 'All system traffic, including games and the terminal',
@@ -420,7 +437,7 @@ export default {
       mixedPortOff:
         'The mixed port is off (0), so the system proxy has nowhere to send traffic. Set it in <goto>Ports & access</goto>',
       writeSysProxy: 'Change system proxy settings',
-      writeSysProxyOff: 'Koala Clash only listens on port {{port}}; set it in your apps manually',
+      writeSysProxyOff: 'Skales Clash only listens on port {{port}}; set it in your apps manually',
       whatToProxy: 'What to proxy',
       allButBypass: 'All but exceptions',
       pac: 'PAC script',
@@ -456,7 +473,7 @@ export default {
       keepCoreAndMenu: 'Core and full menu',
       keepStatusHint:
         'The mini menu requires Mihomo to run as a service. With the service, only “Open” and “Quit” remain. Local cores, PAC, global shortcuts, automatic profile updates and network monitoring keep the full menu active.',
-      keepCoreHint: 'Only the core keeps running. Open Koala Clash again to bring the window back',
+      keepCoreHint: 'Only the core keeps running. Open Skales Clash again to bring the window back',
       after: 'Turn on after'
     },
     interface: {
@@ -541,7 +558,7 @@ export default {
       serviceMode: 'System service',
       task: 'Scheduled task',
       taskOn: 'Created',
-      taskOff: 'Not created. Koala Clash will restart as administrator and create it',
+      taskOff: 'Not created. Skales Clash will restart as administrator and create it',
       permission: 'Core permissions',
       permissionOn: 'Granted',
       permissionOff: "Not granted, so TUN won't work",
@@ -585,7 +602,7 @@ export default {
       permissionRevoked: 'Core permissions revoked',
       permissionGranted: 'Core permissions granted',
       grantTitle: 'Run the core through Task Scheduler?',
-      grantDescription: 'Koala Clash will quit. Then start it once as administrator.',
+      grantDescription: 'Skales Clash will quit. Then start it once as administrator.',
       grantConfirm: 'Quit',
       ungrantTitle: 'Stop running through Task Scheduler?',
       ungrantDescription: 'TUN may stop working without it',
@@ -689,7 +706,7 @@ export default {
       reset: 'Reset the app',
       resetHint: 'Deletes all profiles and settings',
       resetButton: 'Reset…',
-      resetTitle: 'Reset Koala Clash?',
+      resetTitle: 'Reset Skales Clash?',
       resetDescription: "All profiles and settings will be deleted. This can't be undone.",
       resetConfirm: 'Reset everything'
     }
@@ -817,14 +834,14 @@ export default {
     whatsNew: "What's new",
     details: 'Details',
     hide: 'Hide',
-    restartHint: 'Koala Clash will restart and the connection will drop for a moment',
+    restartHint: 'Skales Clash will restart and the connection will drop for a moment',
     openOnGitHub: 'Open on GitHub',
     retry: 'Retry',
     downloading: 'Downloading {{progress}}%',
     downloadLabel: 'Update download',
     cancelDownload: 'Cancel download',
     checking: 'Checking the file…',
-    installing: 'Installing, Koala Clash will restart',
+    installing: 'Installing, Skales Clash will restart',
     failed: "Couldn't update"
   },
 
@@ -883,13 +900,13 @@ export default {
     sidebarHomeDesc: 'Click Home to go back to the main screen.',
     supportTitle: 'Support',
     supportDesc: "Contact your provider's support here.",
-    welcome: 'Welcome to Koala Clash',
+    welcome: 'Welcome to Skales Clash',
     welcomeDesc: 'A short tour of the main features. Click "Next" to start.',
     tutorialEnd: 'Tour complete',
     tutorialEndDesc: "You're all set."
   },
 
   trayMenu: {
-    openWindow: 'Open Koala Clash'
+    openWindow: 'Open Skales Clash'
   }
 }

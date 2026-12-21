@@ -76,7 +76,7 @@ async function assertWindowsProxyOff(): Promise<void> {
   }
 }
 
-async function disableKoalaTransports(): Promise<void> {
+async function disableVpnTransports(): Promise<void> {
   const config = await getAppConfig()
   if (config.proxyMode) {
     await disableSysProxy(false)
@@ -111,13 +111,13 @@ async function startWorker(profile: string): Promise<void> {
     const folder = path.join(dataDir(), `flowseal-${release}`)
     await stageZapretBundle(bundledDir(), folder)
     if (generation !== activation) return
-    if (!parallel) await disableKoalaTransports()
+    if (!parallel) await disableVpnTransports()
     if (generation !== activation) return
     const logPath = path.join(dataDir(), 'zapret.log')
     const log = createWriteStream(logPath, { flags: 'a' })
     log.on('error', console.error)
     log.write(`\n[${new Date().toISOString()}] ${profile}\n`)
-    const executable = path.join(resourcesDir(), 'zapret', 'koala-zapret-supervisor.exe')
+    const executable = path.join(resourcesDir(), 'zapret', 'skales-zapret-supervisor.exe')
     const child = spawn(executable, [profile], {
       cwd: folder,
       windowsHide: true,
@@ -154,7 +154,7 @@ async function startWorker(profile: string): Promise<void> {
         else resolve()
       }
       lines.on('line', (line) => {
-        if (line === 'KOALA_ZAPRET_READY') finish()
+        if (line === 'SKALES_ZAPRET_READY') finish()
       })
       child.once('error', (error) => finish(error))
       child.once('close', (code) =>
@@ -203,7 +203,8 @@ export function startZapret(profile: string): Promise<void> {
         await startWorker(previous).catch(console.error)
       }
       throw new Error(
-        `${error instanceof Error ? error.message : String(error)}${status.state === 'running' ? ' Предыдущий профиль восстановлен.' : ''}`
+        `${error instanceof Error ? error.message : String(error)}${status.state === 'running' ? ' Предыдущий профиль восстановлен.' : ''}`,
+        { cause: error }
       )
     }
   })
@@ -298,7 +299,7 @@ async function assertStandaloneCheck(): Promise<void> {
     tun?.enable ||
     (getCoreState().status === 'running' && (await mihomoConfig()).tun?.enable)
   ) {
-    throw new Error('Для проверки профилей отключи обычное подключение Koala.')
+    throw new Error('Для проверки профилей отключи обычное подключение VPN.')
   }
   await assertWindowsProxyOff()
 }

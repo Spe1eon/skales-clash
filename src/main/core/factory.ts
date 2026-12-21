@@ -17,6 +17,7 @@ import { linkGeoFiles } from '../utils/geo'
 import { existsSync } from 'fs'
 import { ruleProblem, ruleScopeOf } from '../../shared/rule-check'
 import { publishRuntimeConfig } from './runtimeConfig'
+import { applyServiceRoutes } from './service-routes'
 
 export { PORT_KEYS, getMixedPort, getEffectivePorts } from '../config/ports'
 
@@ -289,6 +290,7 @@ async function buildProfile(): Promise<GeneratedProfile> {
   }
 
   const profile = deepMerge(JSON.parse(JSON.stringify(currentProfile)), configToMerge)
+  applyServiceRoutes(profile)
 
   if (!tunEnabled && !proxyModeEnabled) {
     profile.port = 0

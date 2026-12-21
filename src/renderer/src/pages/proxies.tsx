@@ -5,7 +5,8 @@ import { Card, CardContent } from '@renderer/components/ui/card'
 import { Spinner } from '@renderer/components/ui/spinner'
 import BasePage from '@renderer/components/base/base-page'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
-import { mihomoChangeProxy, mihomoCloseAllConnections, mihomoProxyDelay } from '@renderer/utils/ipc'
+import { useSelectProxy } from '@renderer/hooks/use-select-proxy'
+import { mihomoProxyDelay } from '@renderer/utils/ipc'
 import { useEffect, useMemo, useRef, useState, useCallback, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { GroupedVirtuoso, GroupedVirtuosoHandle } from 'react-virtuoso'
@@ -52,7 +53,6 @@ const Proxies: React.FC = () => {
   const { appConfig } = useAppConfig()
   const {
     proxyDisplayOrder = 'default',
-    autoCloseConnection = true,
     expandProxyGroups = false
   } = appConfig || {}
   const { profileConfig } = useProfileConfig()
@@ -144,16 +144,7 @@ const Proxies: React.FC = () => {
     return groups.length > 0 && isOpen.every(Boolean)
   }, [groups, isOpen])
 
-  const onChangeProxy = useCallback(
-    async (group: string, proxy: string): Promise<void> => {
-      await mihomoChangeProxy(group, proxy)
-      if (autoCloseConnection) {
-        await mihomoCloseAllConnections(group)
-      }
-      mutate()
-    },
-    [autoCloseConnection, mutate]
-  )
+  const onChangeProxy = useSelectProxy()
 
   const onProxyDelay = useCallback(
     async (

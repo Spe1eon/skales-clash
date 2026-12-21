@@ -46,7 +46,7 @@ const AboutSection: React.FC = () => {
         <div className="flex items-center gap-4">
           <img src={logo} alt="" className="size-14 shrink-0 rounded-2xl" />
           <div className="min-w-0 flex-1">
-            <div className="text-lg leading-6 font-semibold">Koala Clash</div>
+            <div className="text-lg leading-6 font-semibold">Skales Clash</div>
             <div className="text-[13px] text-muted-foreground tabular-nums select-text">
               {t('settings.about.versions', {
                 app: version,
@@ -82,7 +82,7 @@ const AboutSection: React.FC = () => {
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => window.open('https://github.com/coolcoala/koala-clash')}
+            onClick={() => window.open('https://github.com/Spe1eon/skales-clash')}
           >
             <ExternalLink />
             GitHub

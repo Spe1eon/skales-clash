@@ -233,7 +233,7 @@ const resolveEnableLoopback = () =>
     file: 'enableLoopback.exe',
     downloadURL: `https://github.com/Kuingsmile/uwp-tool/releases/download/latest/enableLoopback.exe`
   })
-// Koala Clash's fork of sparkle-service, its latest release: never the rolling pre-release tag,
+// The upstream fork of sparkle-service, its latest release: never the rolling pre-release tag,
 // upstream's changed the auth while the client stayed behind (#105)
 const SERVICE_REPO = 'coolcoala/sparkle-service'
 const resolveService = () => {

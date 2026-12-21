@@ -128,7 +128,10 @@ if (syncConfig.disableGPU) {
 function getDeepLinkFromArgs(argv: string[]): string | undefined {
   return argv.find(
     (arg) =>
-      arg.startsWith('clash://') || arg.startsWith('mihomo://') || arg.startsWith('koala-clash://')
+      arg.startsWith('clash://') ||
+      arg.startsWith('mihomo://') ||
+      arg.startsWith('skales-clash://') ||
+      arg.startsWith('koala-clash://')
   )
 }
 
@@ -238,7 +241,7 @@ powerMonitor.on('shutdown', async () => {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(async () => {
   // Set app user model id for windows
-  electronApp.setAppUserModelId('koala-clash.app')
+  electronApp.setAppUserModelId('skales-clash.app')
   try {
     await initPromise
   } catch (e) {

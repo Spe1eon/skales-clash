@@ -36,13 +36,13 @@ const enUS: LocaleTranslations = {
   },
   menu: {
     about: 'About',
-    aboutApp: 'About Koala Clash',
+    aboutApp: 'About Skales Clash',
     hide: 'Hide',
     hideOthers: 'Hide Others',
     showAll: 'Show All',
     quitKeepCore: 'Quit, Keep Core Running',
     restartApp: 'Restart App',
-    quitApp: 'Quit Koala Clash',
+    quitApp: 'Quit Skales Clash',
     edit: 'Edit',
     undo: 'Undo',
     redo: 'Redo',
@@ -89,7 +89,7 @@ const enUS: LocaleTranslations = {
     alphaCoreMissingBody: 'The stable build is running. Download the alpha again in the Core section'
   },
   dialog: {
-    appInitFailed: "Koala Clash couldn't start",
+    appInitFailed: "Skales Clash couldn't start",
     profileImportFailed: "Couldn't add the subscription",
     selectFile: 'Select a file'
   },
@@ -166,13 +166,13 @@ const ruRU: LocaleTranslations = {
   },
   menu: {
     about: 'О программе',
-    aboutApp: 'О Koala Clash',
+    aboutApp: 'О Skales Clash',
     hide: 'Скрыть',
     hideOthers: 'Скрыть остальные',
     showAll: 'Показать все',
     quitKeepCore: 'Выйти, оставив ядро',
     restartApp: 'Перезапустить приложение',
-    quitApp: 'Завершить Koala Clash',
+    quitApp: 'Завершить Skales Clash',
     edit: 'Правка',
     undo: 'Отменить',
     redo: 'Повторить',
@@ -219,7 +219,7 @@ const ruRU: LocaleTranslations = {
     alphaCoreMissingBody: 'Работает стабильная сборка. Скачайте альфу заново в разделе «Ядро»'
   },
   dialog: {
-    appInitFailed: 'Не удалось запустить Koala Clash',
+    appInitFailed: 'Не удалось запустить Skales Clash',
     profileImportFailed: 'Не удалось добавить подписку',
     selectFile: 'Выберите файл'
   },

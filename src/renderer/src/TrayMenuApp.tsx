@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { useTranslation } from 'react-i18next'
-import { useTheme } from 'next-themes'
 import { Accordion as AccordionPrimitive } from 'radix-ui'
 import {
   AppWindow,
@@ -49,8 +48,6 @@ import {
 } from '@renderer/components/ui/select'
 import DelayDot from '@renderer/components/base/delay-dot'
 import { groupTypeColor, groupTypeIcon } from '@renderer/components/proxies/group-type'
-import mapDark from '@renderer/assets/map-dark-soft.webp'
-import mapLight from '@renderer/assets/map-light-soft.webp'
 import Power from '@renderer/assets/on_icon.svg'
 import Pause from '@renderer/assets/pause_icon.svg'
 
@@ -83,7 +80,6 @@ const systemCorners = new URLSearchParams(window.location.search).has('systemCor
 
 const TrayMenuApp: React.FC = () => {
   const { t } = useTranslation()
-  const { resolvedTheme } = useTheme()
   const { groups = [], mutate: mutateGroups } = useGroups()
   useGroupIconCache(groups)
   const { appConfig, patchAppConfig } = useAppConfig()
@@ -320,12 +316,6 @@ const TrayMenuApp: React.FC = () => {
         !systemCorners && 'rounded-xl border border-stroke'
       )}
     >
-      <img
-        src={resolvedTheme === 'light' ? mapLight : mapDark}
-        alt=""
-        className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover"
-      />
-
       <div className="p-2">
         <div className="flex items-center gap-3 rounded-xl border border-stroke bg-card/50 p-2.5 backdrop-blur-xl">
           <button

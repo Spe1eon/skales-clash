@@ -81,7 +81,7 @@ const systemRoundedCorners =
 
 // The panel colour, --app-bg in traymenu.css: the opaque window shows it until the page is drawn
 function customTrayBackgroundColor(): string {
-  return nativeTheme.shouldUseDarkColors ? '#080f16' : '#c5d4f1'
+  return nativeTheme.shouldUseDarkColors ? '#0b101f' : '#edf2fc'
 }
 
 // Windows shows a transparent window again with the frame it had when it was hidden, takes
@@ -485,7 +485,7 @@ export async function createTray(): Promise<void> {
   if (process.platform === 'win32') {
     setTray(new Tray(icoIcon))
   }
-  tray?.setToolTip('Koala Clash')
+  tray?.setToolTip('Skales Clash')
   tray?.setIgnoreDoubleClickEvents(true)
   await updateTrayIcon()
   if (process.platform === 'darwin') {

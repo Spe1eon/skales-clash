@@ -8,7 +8,7 @@ import { existsSync } from 'fs'
 import { promisify } from 'util'
 import path from 'path'
 
-const appName = 'koala-clash'
+const appName = 'skales-clash'
 
 const taskXml = `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
@@ -120,13 +120,13 @@ export async function enableAutoRun(): Promise<void> {
   if (process.platform === 'linux') {
     let desktop = `
 [Desktop Entry]
-Name=koala-clash
+Name=Skales Clash
 Exec=${exePath()} %U
 Terminal=false
 Type=Application
-Icon=koala-clash
-StartupWMClass=koala-clash
-Comment=Koala Clash
+Icon=skales-clash
+StartupWMClass=skales-clash
+Comment=Skales Clash
 Categories=Utility;
 `
 

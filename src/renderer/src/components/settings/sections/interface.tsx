@@ -18,11 +18,11 @@ import { TrayButton, trayClickAction } from '../../../../../shared/tray-click'
 
 // The window backgrounds the app itself uses, drawn small
 function MiniWindow(props: { dark: boolean; className?: string }): React.JSX.Element {
-  const surface = props.dark ? 'rgb(60 82 120 / 0.6)' : 'rgb(255 255 255 / 0.75)'
+  const surface = props.dark ? '#25375b' : 'rgb(255 255 255 / 0.75)'
   return (
     <div
       className={cn('flex h-full w-full gap-1 p-1.5', props.className)}
-      style={{ backgroundColor: props.dark ? '#080F16' : '#C5D4F1' }}
+      style={{ backgroundColor: props.dark ? '#0b101f' : '#edf2fc' }}
     >
       <div className="w-3 rounded-sm" style={{ backgroundColor: surface }} />
       <div className="flex flex-1 flex-col gap-1">

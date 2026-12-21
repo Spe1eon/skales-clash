@@ -12,7 +12,13 @@ const responses = {
   getCoreState: { status: 'stopped' },
   getEffectivePorts: { 'mixed-port': { value: 7890 } },
   getSkippedRules: { rules: [] },
-  mihomoGroups: [],
+  mihomoGroups: ['💬 Discord', '📺 Youtube'].map((name) => ({
+    name,
+    type: 'Selector',
+    now: '🛡️ VPN',
+    history: [],
+    all: ['🛡️ VPN', '🔓 Без VPN'].map((name) => ({ name, history: [] }))
+  })),
   getVersion: require('../../package.json').version,
   mihomoVersion: { version: 'v1.19.35', meta: true },
   installedCores: ['mihomo'],
@@ -42,13 +48,33 @@ const responses = {
 for (const [channel, response] of Object.entries(responses)) {
   ipcMain.handle(channel, () => response)
 }
+const zapret = {
+  available: true,
+  state: 'idle',
+  parallel: false,
+  profiles: ['general.bat', 'general (ALT).bat']
+}
+ipcMain.handle('getZapretStatus', () => zapret)
+ipcMain.handle('startZapret', (_, profile) => {
+  zapret.profile = profile
+  zapret.state = 'running'
+})
+ipcMain.handle('stopZapret', () => {
+  zapret.state = 'idle'
+})
+ipcMain.handle('setZapretParallel', (_, enabled) => {
+  zapret.parallel = enabled
+})
 let win
 globalThis.closedIds = []
 ipcMain.handle('mihomoCloseConnection', (_, id) => {
   globalThis.closedIds.push(id)
 })
-ipcMain.handle('mihomoCloseAllConnections', () => {
-  globalThis.closedIds.push('*')
+ipcMain.handle('mihomoChangeProxy', (_, group, target) => {
+  responses.mihomoGroups.find(({ name }) => name === group).now = target
+})
+ipcMain.handle('mihomoCloseAllConnections', (_, group) => {
+  globalThis.closedIds.push(group || '*')
 })
 ipcMain.handle('setMihomoConnectionsWanted', (_, wanted) => {
   if (!wanted) return

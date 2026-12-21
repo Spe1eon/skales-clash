@@ -134,6 +134,7 @@ export async function handleDeepLink(url: string): Promise<void> {
   if (
     !url.startsWith('clash://') &&
     !url.startsWith('mihomo://') &&
+    !url.startsWith('skales-clash://') &&
     !url.startsWith('koala-clash://')
   )
     return

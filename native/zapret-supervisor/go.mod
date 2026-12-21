@@ -1,4 +1,4 @@
-module github.com/coolcoala/koala-clash/zapret-supervisor
+module github.com/Spe1eon/skales-clash/zapret-supervisor
 
 go 1.27.0
 

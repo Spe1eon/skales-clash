@@ -29,6 +29,26 @@ try {
   })
   await page.reload()
   await page.locator('[data-guide="sidebar-home-button"]').waitFor()
+  const zapret = page.getByRole('region', { name: 'Zapret' })
+  await zapret.getByRole('button', { name: 'Start Zapret' }).click()
+  await zapret.getByText('Running').waitFor()
+  await zapret.getByRole('switch', { name: 'Alongside VPN' }).click()
+  await zapret.getByRole('switch', { checked: true }).waitFor()
+  const discord = zapret.getByRole('combobox', { name: 'Discord' })
+  await discord.selectOption('🔓 Без VPN')
+  await page.waitForFunction(
+    () => document.querySelector('section[aria-label="Zapret"] select')?.value === '🔓 Без VPN'
+  )
+  assert.equal(await zapret.getByRole('combobox', { name: 'YouTube' }).inputValue(), '🛡️ VPN')
+  assert.deepEqual(await app.evaluate(() => globalThis.closedIds.splice(0)), ['💬 Discord'])
+  await zapret.getByRole('button', { name: 'Zapret settings' }).click()
+  const settings = page.getByRole('dialog')
+  await settings.getByRole('combobox').selectOption('general (ALT).bat')
+  await settings.getByRole('button', { name: 'Apply profile' }).click()
+  await settings.getByText('Running general (ALT)').waitFor()
+  await page.keyboard.press('Escape')
+  await zapret.getByRole('button', { name: 'Stop Zapret' }).click()
+  await zapret.getByText('Off', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Logs', exact: true }).click()
   await page.getByText('No logs yet').waitFor()
   const sendLogs = (batch) =>
@@ -80,12 +100,23 @@ try {
   await page.screenshot({ path: join(output, 'editor.png') })
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await dialog.waitFor({ state: 'hidden' })
+  // The main Zapret action must not depend on a VPN subscription or global mode.
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('getProfileConfig')
+    ipcMain.handle('getProfileConfig', () => ({ items: [] }))
+  })
+  await page.locator('[data-guide="sidebar-home-button"]').click()
+  await page.reload()
+  await page.locator('[data-guide="home-add-profile-btn"]').waitFor()
+  await zapret.getByRole('button', { name: 'Start Zapret' }).click()
+  await zapret.getByText('Running').waitFor()
+  assert.equal(await zapret.getByRole('combobox').count(), 0)
   assert.deepEqual(errors, [])
   if (profile) {
     const commits = await page.evaluate(() =>
       performance
         .getEntriesByType('measure')
-        .filter((e) => e.name.startsWith('Koala React '))
+        .filter((e) => e.name.startsWith('Skales React '))
         .map((e) => e.duration)
     )
     assert.ok(commits.length, 'React profiling build did not record commits')

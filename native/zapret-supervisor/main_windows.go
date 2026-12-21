@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Keep the upstream Windows worker inside a job that closes with Koala.
+// Keep the upstream Windows worker inside a job that closes with Skales Clash.
 package main
 
 import (
@@ -85,7 +85,7 @@ func run(profile string) error {
 				if found, err := workerRunning(job); err != nil {
 					return err
 				} else if found {
-					fmt.Println("KOALA_ZAPRET_READY")
+					fmt.Println("SKALES_ZAPRET_READY")
 					ready = true
 				} else if time.Now().After(deadline) {
 					return errors.New("Flowseal did not start winws2 in time.")
