@@ -46,7 +46,6 @@ jobs:
       - name: Build renderer and main process
         run: bun run build:app
       - name: Run Electron smoke test
-        continue-on-error: true
         shell: bash
         run: |
           set -o pipefail
@@ -55,7 +54,7 @@ jobs:
             error=${error//%/%25}
             error=${error//$'\n'/%0A}
             error=${error//$'\r'/%0D}
-            echo "::warning::$error"
+            echo "::error::$error"
             exit 1
           fi
       - name: Build Windows executable
