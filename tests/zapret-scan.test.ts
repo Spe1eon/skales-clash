@@ -11,7 +11,7 @@ it('checks every profile and restores the original profile after a failed candid
     signal: new AbortController().signal,
     check: async (profile) => {
       if (profile === 'broken') throw new Error('Cannot start')
-      return { profile, apiMs: 180, gatewayMs: 200 }
+      return { profile, apiMs: 180 }
     },
     onProfile: (profile) => {
       events.push(profile)
@@ -26,9 +26,9 @@ it('checks every profile and restores the original profile after a failed candid
 
   expect(events).toEqual(['general', 'broken', 'alt', 'restore'])
   expect(results).toEqual([
-    { profile: 'general', apiMs: 180, gatewayMs: 200 },
-    { profile: 'broken', apiMs: null, gatewayMs: null, error: 'Cannot start' },
-    { profile: 'alt', apiMs: 180, gatewayMs: 200 }
+    { profile: 'general', apiMs: 180 },
+    { profile: 'broken', apiMs: null, error: 'Cannot start' },
+    { profile: 'alt', apiMs: 180 }
   ])
 })
 
@@ -43,7 +43,7 @@ it('discards the interrupted candidate and restores the original profile on canc
     check: async (profile, signal) => {
       if (profile === 'interrupted') controller.abort()
       signal.throwIfAborted()
-      return { profile, apiMs: 180, gatewayMs: 200 }
+      return { profile, apiMs: 180 }
     },
     onProfile: (profile) => {
       events.push(profile)

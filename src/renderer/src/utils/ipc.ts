@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { TitleBarOverlayOptions } from 'electron'
-import type { ZapretCheck, ZapretStatus } from '../../../shared/zapret'
+import type { ZapretStatus } from '../../../shared/zapret'
 
 // Listens to a message from the main process and returns the function that stops listening.
 // ipcRenderer.removeListener cannot do that from here: the context bridge hands the preload a new
@@ -58,14 +58,6 @@ export async function stopZapret(): Promise<void> {
 
 export async function prepareVpnConnection(): Promise<void> {
   return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('prepareVpnConnection'))
-}
-
-export async function setZapretParallel(enabled: boolean): Promise<void> {
-  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('setZapretParallel', enabled))
-}
-
-export async function checkZapretProfile(): Promise<ZapretCheck> {
-  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('checkZapretProfile'))
 }
 
 export async function scanZapretProfiles(): Promise<void> {

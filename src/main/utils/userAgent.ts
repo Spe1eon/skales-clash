@@ -1,6 +1,6 @@
 import { version } from '../../../package.json'
 
-// Sent with subscription requests unless the profile names its own
+// Keep the identifier recognized by existing subscription servers.
 export function getUserAgent(): string {
-  return `skales-clash/${version}`
+  return `koala-clash/${version}`
 }

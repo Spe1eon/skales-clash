@@ -6,15 +6,11 @@ import { createInterface } from 'readline'
 import { promisify } from 'util'
 import type { ZapretCheck, ZapretScan, ZapretStatus } from '../../shared/zapret'
 import { get } from 'https'
-import WebSocket from 'ws'
-import { getAppConfig, patchAppConfig } from '../config/app'
-import { getControledMihomoConfig, patchControledMihomoConfig } from '../config/controledMihomo'
+import { getAppConfig } from '../config/app'
+import { getControledMihomoConfig } from '../config/controledMihomo'
 import { mihomoConfig } from '../core/mihomoApi'
 import { getCoreState } from '../core/status'
 import { dataDir, resourcesDir } from '../utils/dirs'
-import { mainWindow } from '../windowState'
-import { safeSend } from '../utils/safeSend'
-import { disableSysProxy } from './sysproxy'
 import { isZapretEdition, setZapretIsolation } from './zapret-isolation'
 import { stageZapretBundle } from './zapret-bundle'
 import { runProfileScan } from './zapret-scan'
@@ -25,8 +21,7 @@ const runFile = promisify(execFile)
 const status: ZapretStatus = {
   available: isZapretEdition,
   profiles: [],
-  state: 'idle',
-  parallel: false
+  state: 'idle'
 }
 let worker: ChildProcessWithoutNullStreams | undefined
 let workerDone: Promise<void> | undefined
@@ -60,8 +55,7 @@ export async function getZapretStatus(): Promise<ZapretStatus> {
             : a.localeCompare(b, 'en', { numeric: true })
       )
   }
-  const parallel = status.available && (await getAppConfig()).zapretParallel === true
-  return { ...status, parallel }
+  return { ...status }
 }
 
 async function assertWindowsProxyOff(): Promise<void> {
@@ -76,42 +70,18 @@ async function assertWindowsProxyOff(): Promise<void> {
   }
 }
 
-async function disableVpnTransports(): Promise<void> {
-  const config = await getAppConfig()
-  if (config.proxyMode) {
-    await disableSysProxy(false)
-    await patchAppConfig({ proxyMode: false })
-    safeSend(mainWindow, 'appConfigUpdated')
-  }
-  await assertWindowsProxyOff()
-  const core = getCoreState().status
-  if (core === 'starting')
-    throw new Error('Mihomo ещё запускается. Попробуй через несколько секунд.')
-  const saved = await getControledMihomoConfig()
-  const liveTun = core === 'running' && (await mihomoConfig()).tun?.enable
-  if (liveTun || saved.tun?.enable) {
-    await patchControledMihomoConfig({ tun: { enable: false } })
-    safeSend(mainWindow, 'controledMihomoConfigUpdated')
-  }
-  if (core === 'running' && (await mihomoConfig()).tun?.enable) {
-    throw new Error('Не удалось отключить TUN. Запуск Zapret отменён.')
-  }
-}
-
 async function startWorker(profile: string): Promise<void> {
-  const { available, profiles, parallel } = await getZapretStatus()
+  const { available, profiles } = await getZapretStatus()
   if (!available || !profiles.includes(profile)) throw new Error('Профиль Zapret недоступен.')
   if (status.state !== 'idle') throw new Error('Zapret уже запущен или переключается.')
   status.state = 'starting'
   status.profile = profile
   status.error = undefined
   const generation = ++activation
-  setZapretIsolation(!parallel || isScanning())
+  setZapretIsolation(isScanning())
   try {
     const folder = path.join(dataDir(), `flowseal-${release}`)
     await stageZapretBundle(bundledDir(), folder)
-    if (generation !== activation) return
-    if (!parallel) await disableVpnTransports()
     if (generation !== activation) return
     const logPath = path.join(dataDir(), 'zapret.log')
     const log = createWriteStream(logPath, { flags: 'a' })
@@ -218,24 +188,7 @@ export function stopZapret(): Promise<void> {
 export function prepareVpnConnection(): Promise<void> {
   if (!isZapretEdition) return Promise.resolve()
   scanController?.abort()
-  return enqueue(async () => {
-    if (!(await getAppConfig()).zapretParallel) await stopWorker()
-  })
-}
-
-export function setZapretParallel(enabled: boolean): Promise<void> {
-  return enqueue(async () => {
-    if (!isZapretEdition || typeof enabled !== 'boolean') throw new Error('Режим недоступен.')
-    const config = await getAppConfig()
-    if (config.zapretParallel === enabled) return
-    if (!enabled && status.state === 'running') {
-      const { tun } = await getControledMihomoConfig()
-      if (config.proxyMode || tun?.enable) await stopWorker()
-    }
-    await patchAppConfig({ zapretParallel: enabled })
-    setZapretIsolation(!enabled && status.state === 'running')
-    safeSend(mainWindow, 'appConfigUpdated')
-  })
+  return enqueue(async () => {})
 }
 
 function discordApi(signal?: AbortSignal): Promise<number | null> {
@@ -258,39 +211,6 @@ function discordApi(signal?: AbortSignal): Promise<number | null> {
   })
 }
 
-function discordGateway(signal?: AbortSignal): Promise<number | null> {
-  return new Promise((resolve) => {
-    if (signal?.aborted) return resolve(null)
-    const started = Date.now()
-    const socket = new WebSocket('wss://gateway.discord.gg/?v=10&encoding=json', {
-      handshakeTimeout: 5000,
-      maxPayload: 65536,
-      followRedirects: false
-    })
-    let settled = false
-    const timeout = setTimeout(() => finish(null), 6000)
-    const finish = (result: number | null): void => {
-      if (settled) return
-      settled = true
-      clearTimeout(timeout)
-      signal?.removeEventListener('abort', abort)
-      socket.terminate()
-      resolve(result)
-    }
-    const abort = (): void => finish(null)
-    signal?.addEventListener('abort', abort, { once: true })
-    socket.once('message', (message) => {
-      try {
-        finish(JSON.parse(message.toString()).op === 10 ? Date.now() - started : null)
-      } catch {
-        finish(null)
-      }
-    })
-    socket.on('error', () => finish(null))
-    socket.once('close', () => finish(null))
-  })
-}
-
 async function assertStandaloneCheck(): Promise<void> {
   const { proxyMode } = await getAppConfig()
   const { tun } = await getControledMihomoConfig()
@@ -309,20 +229,9 @@ async function probeDiscord(profile: string, signal?: AbortSignal): Promise<Zapr
   if (status.state !== 'running' || status.profile !== profile || !activeWorker) {
     throw new Error('Профиль Zapret не запущен.')
   }
-  const [apiMs, gatewayMs] = await Promise.all([discordApi(signal), discordGateway(signal)])
+  const apiMs = await discordApi(signal)
   if (activeWorker !== worker) throw new Error('Профиль завершился во время проверки.')
-  return { profile, apiMs, gatewayMs }
-}
-
-export function checkZapretProfile(): Promise<ZapretCheck> {
-  return enqueue(async () => {
-    const { state, profile } = await getZapretStatus()
-    if (state !== 'running' || !profile) throw new Error('Сначала включи профиль Zapret.')
-    await assertStandaloneCheck()
-    const result = await probeDiscord(profile)
-    await assertStandaloneCheck()
-    return result
-  })
+  return { profile, apiMs }
 }
 
 export function scanZapretProfiles(): Promise<void> {
@@ -333,7 +242,7 @@ export function scanZapretProfiles(): Promise<void> {
   return enqueue(async () => {
     try {
       if (controller.signal.aborted) return
-      const { profiles, parallel, state, profile: selected } = await getZapretStatus()
+      const { profiles, state, profile: selected } = await getZapretStatus()
       if (!profiles.length) throw new Error('Профили Zapret не найдены.')
       await assertStandaloneCheck()
       if (controller.signal.aborted) return
@@ -377,7 +286,7 @@ export function scanZapretProfiles(): Promise<void> {
         scan.error = `Не удалось восстановить исходный профиль. ${error instanceof Error ? error.message : String(error)}`
         throw error
       } finally {
-        setZapretIsolation(!parallel && status.state === 'running')
+        setZapretIsolation(false)
       }
     } finally {
       scanController = undefined

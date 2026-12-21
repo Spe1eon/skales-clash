@@ -32,23 +32,22 @@ try {
   const zapret = page.getByRole('region', { name: 'Zapret' })
   await zapret.getByRole('button', { name: 'Start Zapret' }).click()
   await zapret.getByText('Running').waitFor()
-  await zapret.getByRole('switch', { name: 'Alongside VPN' }).click()
-  await zapret.getByRole('switch', { checked: true }).waitFor()
-  const discord = zapret.getByRole('combobox', { name: 'Discord' })
-  await discord.selectOption('🔓 Без VPN')
-  await page.waitForFunction(
-    () => document.querySelector('section[aria-label="Zapret"] select')?.value === '🔓 Без VPN'
-  )
-  assert.equal(await zapret.getByRole('combobox', { name: 'YouTube' }).inputValue(), '🛡️ VPN')
-  assert.deepEqual(await app.evaluate(() => globalThis.closedIds.splice(0)), ['💬 Discord'])
-  await zapret.getByRole('button', { name: 'Zapret settings' }).click()
-  const settings = page.getByRole('dialog')
-  await settings.getByRole('combobox').selectOption('general (ALT).bat')
-  await settings.getByRole('button', { name: 'Apply profile' }).click()
-  await settings.getByText('Running general (ALT)').waitFor()
-  await page.keyboard.press('Escape')
   await zapret.getByRole('button', { name: 'Stop Zapret' }).click()
-  await zapret.getByText('Off', { exact: true }).waitFor()
+  await zapret.getByText('Off', { exact: false }).waitFor()
+  await zapret.getByRole('button', { name: 'Check profiles' }).click()
+  const scanDialog = page.getByRole('dialog')
+  await scanDialog.getByText('45 ms').waitFor()
+  assert.deepEqual(
+    await scanDialog
+      .getByRole('radio')
+      .evaluateAll((buttons) => buttons.map((button) => button.parentElement.textContent.trim())),
+    ['general (ALT)', 'general', 'general (FAIL)']
+  )
+  assert.equal(await scanDialog.getByText('Gateway').count(), 0)
+  await scanDialog.getByRole('radio', { name: 'general (ALT)' }).check()
+  await page.keyboard.press('Escape')
+  await zapret.getByRole('button', { name: 'Start Zapret' }).click()
+  await zapret.getByText('Running · general (ALT)', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Logs', exact: true }).click()
   await page.getByText('No logs yet').waitFor()
   const sendLogs = (batch) =>
@@ -108,8 +107,17 @@ try {
   await page.locator('[data-guide="sidebar-home-button"]').click()
   await page.reload()
   await page.locator('[data-guide="home-add-profile-btn"]').waitFor()
+  await zapret.getByRole('button', { name: 'Stop Zapret' }).click()
   await zapret.getByRole('button', { name: 'Start Zapret' }).click()
   await zapret.getByText('Running').waitFor()
+  await page.locator('[data-guide="home-add-profile-btn"]').click()
+  const importDialog = page.getByRole('dialog')
+  await importDialog.getByRole('button', { name: 'Paste from clipboard' }).click()
+  assert.equal(
+    await importDialog.getByPlaceholder('https://…').inputValue(),
+    'https://example.test/subscription'
+  )
+  await page.keyboard.press('Escape')
   assert.equal(await zapret.getByRole('combobox').count(), 0)
   assert.deepEqual(errors, [])
   if (profile) {

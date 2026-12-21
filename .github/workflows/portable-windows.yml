@@ -1,0 +1,72 @@
+name: Portable Windows release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - name: Restore Windows runtime resources
+        shell: pwsh
+        run: |
+          $archive = 'Skales-Clash-1.7.5-r5-win-x64.zip'
+          gh release download v1.7.5-zapret.5 --pattern $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $expected = '8c5178fb64480007e724a406a6c938d7c46b4a88cba6a3eba5dd8cb1afe7a24a'
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Windows runtime archive checksum mismatch'
+          }
+          Expand-Archive $archive -DestinationPath runtime
+          New-Item -ItemType Directory -Force extra | Out-Null
+          foreach ($dir in 'files', 'sidecar', 'zapret') {
+            Copy-Item "runtime/resources/$dir" "extra/$dir" -Recurse
+          }
+      - name: Build and verify
+        shell: bash
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun run install-electron
+          bun run typecheck
+          bun run test
+          bun run build:app
+          bun run test:electron
+          bun x --no-install electron-builder --dir --win --x64 --publish never --config electron-builder.zapret.yml
+      - name: Package portable app
+        shell: pwsh
+        run: |
+          $release = Get-Content electron-builder.zapret.yml | Select-String '^  version: (\d+\.\d+\.\d+)-zapret\.(\d+)$'
+          if (-not $release) { throw 'Missing Zapret release version' }
+          $version = $release.Matches[0].Groups[1].Value
+          $revision = $release.Matches[0].Groups[2].Value
+          $portable = "../skales-clash-build-r$revision/win-unpacked"
+          if (!(Test-Path "$portable/Skales Clash.exe")) { throw 'Missing Windows executable' }
+          New-Item -ItemType File -Path "$portable/PORTABLE" | Out-Null
+          Copy-Item LICENSE "$portable/LICENSE"
+          Copy-Item build/zapret-portable/README.ru.txt "$portable/README.ru.txt"
+          $archive = "Skales-Clash-$version-r$revision-win-x64.zip"
+          Compress-Archive -Path "$portable/*" -DestinationPath $archive
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "RELEASE_ASSET=$archive" >> $env:GITHUB_ENV
+          "RELEASE_TAG=v$version-zapret.$revision" >> $env:GITHUB_ENV
+          "RELEASE_TITLE=Skales Clash r$revision · Windows x64" >> $env:GITHUB_ENV
+          Copy-Item build/zapret-portable/RELEASE.ru.md release-notes.md
+          Add-Content release-notes.md "`nSHA-256 архива: $hash"
+      - name: Publish Windows release
+        shell: bash
+        run: |
+          gh release create "$RELEASE_TAG" "$RELEASE_ASSET" --target "$GITHUB_SHA" \
+            --title "$RELEASE_TITLE" --notes-file release-notes.md --prerelease

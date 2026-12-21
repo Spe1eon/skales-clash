@@ -12,6 +12,7 @@ import { Input } from '@renderer/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { Group, SwitchRow } from '@renderer/components/settings/ui'
 import { cn } from '@renderer/lib/utils'
+import { toast } from 'sonner'
 import { version } from '@renderer/utils/init'
 
 // Pieces shared by the dialogs that add a profile and change one
@@ -83,10 +84,10 @@ export function SubscriptionUrlField(props: {
   const { t } = useTranslation()
   const paste = async (): Promise<void> => {
     try {
-      const text = await navigator.clipboard.readText()
+      const text: string = await window.electron.ipcRenderer.invoke('readSubscriptionClipboard')
       if (text) props.onChange(text.replace(/\s+/g, ''))
     } catch {
-      // clipboard access denied
+      toast.error(t('profile.clipboardReadError'))
     }
     props.onBlur?.()
   }
@@ -156,7 +157,7 @@ export function DownloadOptions(props: {
           id="profile-ua"
           spellCheck={false}
           className="h-9 font-mono text-[12.5px] md:text-[12.5px]"
-          placeholder={`skales-clash/${version}`}
+          placeholder={`koala-clash/${version}`}
           value={props.ua}
           onChange={(e) => props.onUaChange(e.target.value)}
         />

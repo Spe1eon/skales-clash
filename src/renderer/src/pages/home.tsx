@@ -241,9 +241,8 @@ const Home: React.FC = () => {
   }
 
   return (
-    <BasePage title={<span className="font-semibold tracking-tight">Skales Clash</span>}>
+    <BasePage>
       <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col justify-center gap-3 px-4 py-5">
-        <ZapretCard hasProfiles={hasProfiles} />
         {!hasProfiles ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-stroke bg-card p-6 text-center">
             <Shield className="size-8 text-muted-foreground" />
@@ -432,6 +431,7 @@ const Home: React.FC = () => {
             )}
           </>
         )}
+        <ZapretCard />
       </div>
     </BasePage>
   )

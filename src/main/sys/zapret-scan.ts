@@ -21,7 +21,6 @@ export async function runProfileScan(scan: ProfileScan): Promise<void> {
         result = {
           profile,
           apiMs: null,
-          gatewayMs: null,
           error: error instanceof Error ? error.message : String(error)
         }
       }

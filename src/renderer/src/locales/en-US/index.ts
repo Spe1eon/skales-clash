@@ -39,10 +39,11 @@ export default {
     running: 'Running',
     stopping: 'Stopping…',
     scanning: 'Scanning profiles',
-    settings: 'Zapret settings',
-    profile: 'Profile',
-    parallel: 'Alongside VPN',
-    apply: 'Apply profile'
+    checkProfiles: 'Check profiles',
+    scanDescription: 'Measures Discord API response time. The selected profile takes effect the next time Zapret starts.',
+    disconnectToScan: 'Disconnect the VPN to check profiles.',
+    cancelScan: 'Stop scan',
+    rescan: 'Check again'
   },
 
   sider: {
@@ -738,6 +739,7 @@ export default {
     selectFile: 'Select file',
     advancedSettings: 'Advanced settings',
     invalidUrl: 'Invalid URL',
+    clipboardReadError: 'Could not read the clipboard. Paste the link with Ctrl+V or ⌘V.',
     pasteFromClipboard: 'Paste from clipboard',
     editSubscription: 'Edit file',
     showChanges: 'Show changes',

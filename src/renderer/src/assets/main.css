@@ -484,12 +484,6 @@
     var(--app-bg);
 }
 
-.skales-zapret {
-  border: 1px solid #649aee;
-  background: linear-gradient(118deg, #102e76 0%, #163f99 53%, #3865b9 100%);
-  box-shadow: 0 0 26px #3673df32, inset 0 1px 0 #ffffff20;
-}
-
 .skales-window [data-sidebar='menu-button'][data-active='true'] {
   background: var(--primary);
   color: var(--primary-foreground);

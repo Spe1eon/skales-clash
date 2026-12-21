@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron'
+import { app, clipboard, ipcMain } from 'electron'
 import {
   mihomoChangeProxy,
   mihomoCloseAllConnections,
@@ -118,11 +118,9 @@ import { setLanguage, t } from './i18n'
 import { updateApplicationMenu } from '../resolve/menu'
 import {
   cancelZapretScan,
-  checkZapretProfile,
   getZapretStatus,
   prepareVpnConnection,
   scanZapretProfiles,
-  setZapretParallel,
   startZapret,
   stopZapret
 } from '../sys/zapret'
@@ -155,14 +153,16 @@ function ipcErrorWrapper<T>( // eslint-disable-next-line @typescript-eslint/no-e
   }
 }
 export function registerIpcMainHandlers(): void {
+  ipcMain.handle('readSubscriptionClipboard', (event) => {
+    if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame) {
+      return ''
+    }
+    return clipboard.readText()
+  })
   ipcMain.handle('getZapretStatus', ipcErrorWrapper(getZapretStatus))
   ipcMain.handle('startZapret', (_event, profile: string) => ipcErrorWrapper(startZapret)(profile))
   ipcMain.handle('stopZapret', ipcErrorWrapper(stopZapret))
   ipcMain.handle('prepareVpnConnection', ipcErrorWrapper(prepareVpnConnection))
-  ipcMain.handle('setZapretParallel', (_event, enabled: boolean) =>
-    ipcErrorWrapper(setZapretParallel)(enabled)
-  )
-  ipcMain.handle('checkZapretProfile', ipcErrorWrapper(checkZapretProfile))
   ipcMain.handle('scanZapretProfiles', ipcErrorWrapper(scanZapretProfiles))
   ipcMain.handle('cancelZapretScan', ipcErrorWrapper(cancelZapretScan))
   ipcMain.handle('mihomoVersion', ipcErrorWrapper(mihomoVersion))

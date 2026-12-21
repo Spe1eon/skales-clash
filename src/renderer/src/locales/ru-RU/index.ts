@@ -39,10 +39,11 @@ export default {
     running: 'Включён',
     stopping: 'Остановка…',
     scanning: 'Проверка профилей',
-    settings: 'Настройки Zapret',
-    profile: 'Профиль',
-    parallel: 'Вместе с VPN',
-    apply: 'Применить профиль'
+    checkProfiles: 'Проверить профили',
+    scanDescription: 'Проверяем задержку ответа Discord API. Выбранный профиль применяется при следующем запуске Zapret.',
+    disconnectToScan: 'Отключите VPN, чтобы проверить профили.',
+    cancelScan: 'Остановить проверку',
+    rescan: 'Проверить снова'
   },
 
   sider: {
@@ -747,6 +748,7 @@ export default {
     selectFile: 'Выбрать файл',
     advancedSettings: 'Дополнительные настройки',
     invalidUrl: 'Неверная ссылка',
+    clipboardReadError: 'Не удалось прочитать буфер обмена. Вставьте ссылку через Ctrl+V.',
     pasteFromClipboard: 'Вставить из буфера обмена',
     editSubscription: 'Изменить файл профиля',
     showChanges: 'Показать изменения',

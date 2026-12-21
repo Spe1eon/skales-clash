@@ -51,7 +51,6 @@ for (const [channel, response] of Object.entries(responses)) {
 const zapret = {
   available: true,
   state: 'idle',
-  parallel: false,
   profiles: ['general.bat', 'general (ALT).bat']
 }
 ipcMain.handle('getZapretStatus', () => zapret)
@@ -62,9 +61,18 @@ ipcMain.handle('startZapret', (_, profile) => {
 ipcMain.handle('stopZapret', () => {
   zapret.state = 'idle'
 })
-ipcMain.handle('setZapretParallel', (_, enabled) => {
-  zapret.parallel = enabled
+ipcMain.handle('scanZapretProfiles', () => {
+  zapret.scan = {
+    state: 'done',
+    total: 3,
+    results: [
+      { profile: 'general.bat', apiMs: 180 },
+      { profile: 'general (FAIL).bat', apiMs: null },
+      { profile: 'general (ALT).bat', apiMs: 45 }
+    ]
+  }
 })
+ipcMain.handle('readSubscriptionClipboard', () => 'https://example.test/subscription')
 let win
 globalThis.closedIds = []
 ipcMain.handle('mihomoCloseConnection', (_, id) => {
