@@ -35,16 +35,30 @@ jobs:
           foreach ($dir in 'files', 'sidecar', 'zapret') {
             Copy-Item "runtime/resources/$dir" "extra/$dir" -Recurse
           }
-      - name: Build and verify
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Install Electron
+        run: bun run install-electron
+      - name: Check types
+        run: bun run typecheck
+      - name: Run unit tests
+        run: bun run test
+      - name: Build renderer and main process
+        run: bun run build:app
+      - name: Run Electron smoke test
+        run: bun run test:electron
+      - name: Build Windows executable
         shell: bash
         run: |
-          bun install --frozen-lockfile --ignore-scripts
-          bun run install-electron
-          bun run typecheck
-          bun run test
-          bun run build:app
-          bun run test:electron
-          bun x --no-install electron-builder --dir --win --x64 --publish never --config electron-builder.zapret.yml
+          set -o pipefail
+          if ! bun x --no-install electron-builder --dir --win --x64 --publish never --config electron-builder.zapret.yml 2>&1 | tee windows-build.log; then
+            error=$(tail -25 windows-build.log)
+            error=${error//%/%25}
+            error=${error//$'\n'/%0A}
+            error=${error//$'\r'/%0D}
+            echo "::error::$error"
+            exit 1
+          fi
       - name: Package portable app
         shell: pwsh
         run: |
