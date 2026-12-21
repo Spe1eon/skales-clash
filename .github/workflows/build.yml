@@ -99,7 +99,7 @@ jobs:
       - name: Correct folder name on Linux
         if: matrix.os == 'ubuntu-latest'
         run: |
-          sed -i "s/productName: Koala Clash/productName: Koala.Clash/" electron-builder.yml
+          sed -i "s/productName: Skales Clash/productName: Skales.Clash/" electron-builder.yml
 
       - name: Install Build Tools
         if: matrix.os == 'ubuntu-latest' && matrix.format == 'pacman'
@@ -156,9 +156,9 @@ jobs:
       - name: Normalize release filenames
         shell: bash
         run: |
-          for file in dist/"Koala Clash_"*; do
+          for file in dist/"Skales Clash_"*; do
             [[ -f "$file" ]] || continue
-            mv "$file" "${file/Koala Clash_/Koala.Clash_}"
+            mv "$file" "${file/Skales Clash_/Skales.Clash_}"
           done
 
       - name: Generate latest.yml

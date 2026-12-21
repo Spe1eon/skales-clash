@@ -52,7 +52,7 @@ jobs:
           echo "pkgver=${TAG_INPUT#v}" >> "$GITHUB_OUTPUT"
 
       - name: Clone AUR repository
-        run: git clone ssh://aur@aur.archlinux.org/koala-clash-bin.git /tmp/aur-pkg
+        run: git clone ssh://aur@aur.archlinux.org/skales-clash-bin.git /tmp/aur-pkg
 
       - name: Download release assets and compute checksums
         id: checksums
@@ -63,16 +63,16 @@ jobs:
           mkdir -p /tmp/aur-assets
 
           gh release download "$TAG" \
-            -p "Koala.Clash_amd64.deb" \
+            -p "Skales.Clash_amd64.deb" \
             -D /tmp/aur-assets \
             -R "$GITHUB_REPOSITORY"
-          echo "sha_x86=$(sha256sum /tmp/aur-assets/Koala.Clash_amd64.deb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "sha_x86=$(sha256sum /tmp/aur-assets/Skales.Clash_amd64.deb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
           if gh release download "$TAG" \
-            -p "Koala.Clash_arm64.deb" \
+            -p "Skales.Clash_arm64.deb" \
             -D /tmp/aur-assets \
             -R "$GITHUB_REPOSITORY" 2>/dev/null; then
-            echo "sha_arm=$(sha256sum /tmp/aur-assets/Koala.Clash_arm64.deb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+            echo "sha_arm=$(sha256sum /tmp/aur-assets/Skales.Clash_arm64.deb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
             echo "has_arm=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::No arm64 .deb found in release $TAG, publishing x86_64 only"
@@ -100,7 +100,7 @@ jobs:
             sed -i 's/^arch=.*/arch=("x86_64" "aarch64")/' PKGBUILD
             # Restore the aarch64 lines if an earlier x86_64-only release stripped them
             if ! grep -q '^source_aarch64=' PKGBUILD; then
-              sed -i "/^sha256sums_x86_64=/a source_aarch64=(\"\${pkgname}-\${pkgver}_arm64.deb::\${url}/releases/download/\${pkgver}/Koala.Clash_arm64.deb\")" PKGBUILD
+              sed -i "/^sha256sums_x86_64=/a source_aarch64=(\"\${pkgname}-\${pkgver}_arm64.deb::\${url}/releases/download/\${pkgver}/Skales.Clash_arm64.deb\")" PKGBUILD
             fi
             if grep -q '^sha256sums_aarch64=' PKGBUILD; then
               sed -i "s|^sha256sums_aarch64=.*|sha256sums_aarch64=('${SHA_ARM}')|" PKGBUILD
@@ -121,9 +121,9 @@ jobs:
           package() {
               cd "$srcdir"
               cp -R usr opt "$pkgdir"
-              chmod +sx "$pkgdir/opt/Koala.Clash/resources/sidecar/mihomo"
-              if [ -f "$pkgdir/opt/Koala.Clash/resources/sidecar/mihomo-alpha" ]; then
-                  chmod +sx "$pkgdir/opt/Koala.Clash/resources/sidecar/mihomo-alpha"
+              chmod +sx "$pkgdir/opt/Skales.Clash/resources/sidecar/mihomo"
+              if [ -f "$pkgdir/opt/Skales.Clash/resources/sidecar/mihomo-alpha" ]; then
+                  chmod +sx "$pkgdir/opt/Skales.Clash/resources/sidecar/mihomo-alpha"
               fi
           }
           PKGEOF
@@ -138,8 +138,8 @@ jobs:
           # The scriptlet does for the service what build/linux/postinst and prerm do. The service
           # from before the fork goes only once the update removed its binary: a re-release of 1.6.1
           # still runs it. pacman runs pre_remove only on removal, not on upgrades
-          cat > koala-clash.install << 'INSTEOF'
-          _files=/opt/Koala.Clash/resources/files
+          cat > skales-clash.install << 'INSTEOF'
+          _files=/opt/Skales.Clash/resources/files
 
           post_install() {
               if [ -f /etc/systemd/system/SparkleService.service ] && [ ! -e "$_files/sparkle-service" ]; then
@@ -166,16 +166,16 @@ jobs:
           }
           INSTEOF
           if grep -q '^install=' PKGBUILD; then
-            sed -i 's/^install=.*/install=koala-clash.install/' PKGBUILD
+            sed -i 's/^install=.*/install=skales-clash.install/' PKGBUILD
           else
-            sed -i '/^source_x86_64=/i install=koala-clash.install' PKGBUILD
+            sed -i '/^source_x86_64=/i install=skales-clash.install' PKGBUILD
           fi
-          grep -qx 'install=koala-clash.install' PKGBUILD || { echo "::error::Could not set install= in PKGBUILD"; exit 1; }
+          grep -qx 'install=skales-clash.install' PKGBUILD || { echo "::error::Could not set install= in PKGBUILD"; exit 1; }
 
           # pkgrel: reset on a new version, bump when the same version is re-released
           if [ "$OLD_PKGVER" != "$PKGVER" ]; then
             PKGREL=1
-          elif git diff --quiet -- PKGBUILD koala-clash.install; then
+          elif git diff --quiet -- PKGBUILD skales-clash.install; then
             PKGREL="$OLD_PKGREL"
           else
             PKGREL=$((OLD_PKGREL + 1))
@@ -197,7 +197,7 @@ jobs:
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "Github Actions (coolcoala)"
-          git add PKGBUILD .SRCINFO koala-clash.install
+          git add PKGBUILD .SRCINFO skales-clash.install
 
           if git diff --cached --quiet; then
             echo "Nothing changed, skipping push"
