@@ -68,6 +68,14 @@ export async function checkZapretProfile(): Promise<ZapretCheck> {
   return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('checkZapretProfile'))
 }
 
+export async function scanZapretProfiles(): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('scanZapretProfiles'))
+}
+
+export async function cancelZapretScan(): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('cancelZapretScan'))
+}
+
 export async function mihomoConfig(): Promise<ControllerConfigs> {
   return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('mihomoConfig'))
 }

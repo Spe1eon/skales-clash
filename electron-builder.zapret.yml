@@ -2,9 +2,9 @@ appId: com.koala-clash.zapret
 productName: Koala Zapret
 directories:
   buildResources: build
-  output: ../koala-zapret-build-r3
+  output: ../koala-zapret-build-r4
 extraMetadata:
-  version: 1.7.5-zapret.3
+  version: 1.7.5-zapret.4
 files:
   - 'out/**'
   - 'resources/**'

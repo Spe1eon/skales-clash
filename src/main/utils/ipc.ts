@@ -117,9 +117,11 @@ import { getAppName } from './appName'
 import { setLanguage, t } from './i18n'
 import { updateApplicationMenu } from '../resolve/menu'
 import {
+  cancelZapretScan,
   checkZapretProfile,
   getZapretStatus,
   prepareVpnConnection,
+  scanZapretProfiles,
   setZapretParallel,
   startZapret,
   stopZapret
@@ -161,6 +163,8 @@ export function registerIpcMainHandlers(): void {
     ipcErrorWrapper(setZapretParallel)(enabled)
   )
   ipcMain.handle('checkZapretProfile', ipcErrorWrapper(checkZapretProfile))
+  ipcMain.handle('scanZapretProfiles', ipcErrorWrapper(scanZapretProfiles))
+  ipcMain.handle('cancelZapretScan', ipcErrorWrapper(cancelZapretScan))
   ipcMain.handle('mihomoVersion', ipcErrorWrapper(mihomoVersion))
   ipcMain.handle('mihomoConfig', ipcErrorWrapper(mihomoConfig))
   ipcMain.handle('mihomoCloseConnection', (_e, id) => ipcErrorWrapper(mihomoCloseConnection)(id))

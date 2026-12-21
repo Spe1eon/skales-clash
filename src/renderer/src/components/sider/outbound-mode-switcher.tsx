@@ -2,8 +2,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui
 import { useSidebar } from '@renderer/components/ui/sidebar'
 import { useOutboundMode } from '@renderer/hooks/use-outbound-mode'
 import {
+  cancelZapretScan,
   checkZapretProfile,
   getZapretStatus,
+  scanZapretProfiles,
   setZapretParallel,
   startZapret,
   stopZapret
@@ -26,6 +28,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import useSWR from 'swr'
+import { ZapretScanPanel } from './zapret-scan-panel'
 
 const SIDEBAR_ANIMATION_MS = 200
 
@@ -68,8 +71,10 @@ const OutboundModeSwitcher: React.FC = () => {
   ]
   const activeMode = zapretActive && !vpnActive ? 'zapret' : mode
   const selectedModeIndex = modes.findIndex(({ value }) => value === activeMode)
+  const scan = zapret?.scan
+  const scanning = scan?.state === 'running' || scan?.state === 'restoring'
   const result = results[selectedProfile]
-  const pending = busy || zapret?.state === 'starting' || zapret?.state === 'stopping'
+  const pending = busy || scanning || zapret?.state === 'starting' || zapret?.state === 'stopping'
   const change = (action: () => Promise<unknown>): void => {
     setBusy(true)
     void action()
@@ -124,7 +129,7 @@ const OutboundModeSwitcher: React.FC = () => {
                 aria-label={iconOnly ? label : undefined}
                 onClick={() => {
                   if (value === 'zapret') {
-                    if (zapret?.profile) setSelectedProfile(zapret.profile)
+                    if (!scanning && zapret?.profile) setSelectedProfile(zapret.profile)
                     setDialogOpen(true)
                   } else
                     void setMode(value)
@@ -160,7 +165,7 @@ const OutboundModeSwitcher: React.FC = () => {
         ))}
       </div>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Zapret</DialogTitle>
             <DialogDescription>
@@ -203,7 +208,7 @@ const OutboundModeSwitcher: React.FC = () => {
             {isRussian ? 'Разрешить Zapret вместе с VPN' : 'Allow Zapret alongside VPN'}
           </label>
           {zapret?.error && <p className="text-sm text-destructive">{zapret.error}</p>}
-          {result && (
+          {result && !scanning && (
             <p className="text-sm" aria-live="polite">
               Discord API {result.apiMs === null ? '✗' : `✓ ${result.apiMs} ms`}
               {' · '}Gateway {result.gatewayMs === null ? '✗' : `✓ ${result.gatewayMs} ms`}
@@ -245,14 +250,30 @@ const OutboundModeSwitcher: React.FC = () => {
                 </Button>
               </>
             )}
+            {scanning ? (
+              <Button
+                variant="outline"
+                disabled={scan.state === 'restoring'}
+                onClick={() => void cancelZapretScan().catch((error) => toast.error(String(error)))}
+              >
+                {isRussian ? 'Остановить проверку' : 'Stop scan'}
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                disabled={pending || vpnActive || !zapret?.profiles.length}
+                onClick={() => change(scanZapretProfiles)}
+              >
+                {isRussian ? 'Проверить все профили' : 'Check all profiles'}
+              </Button>
+            )}
           </div>
-          {zapretActive && vpnActive && (
+          {vpnActive && (
             <p className="text-sm text-muted-foreground">
-              {isRussian
-                ? 'Для проверки профиля отключи VPN.'
-                : 'Turn off VPN to check the profile.'}
+              {isRussian ? 'Для проверки профилей отключи VPN.' : 'Turn off VPN to check profiles.'}
             </p>
           )}
+          {scan && <ZapretScanPanel scan={scan} russian={isRussian} />}
         </DialogContent>
       </Dialog>
     </>
