@@ -113,9 +113,10 @@ try {
   await page.locator('[data-guide="home-add-profile-btn"]').click()
   const importDialog = page.getByRole('dialog')
   await importDialog.getByRole('button', { name: 'Paste from clipboard' }).click()
-  assert.equal(
-    await importDialog.getByPlaceholder('https://…').inputValue(),
-    'https://example.test/subscription'
+  await page.waitForFunction(
+    () =>
+      document.querySelector('textarea[placeholder="https://…"]')?.value ===
+      'https://example.test/subscription'
   )
   await page.keyboard.press('Escape')
   assert.equal(await zapret.getByRole('combobox').count(), 0)
