@@ -1,3 +1,5 @@
+import { useGroups } from '@renderer/hooks/use-groups'
+import { useSelectProxy } from '@renderer/hooks/use-select-proxy'
 import {
   cancelZapretScan,
   getZapretStatus,
@@ -23,7 +25,51 @@ import { toast } from 'sonner'
 import useSWR from 'swr'
 import { ZapretScanPanel } from './zapret-scan-panel'
 
-export function ZapretCard(): React.JSX.Element | null {
+const selectStyle =
+  'h-8 min-w-0 w-full cursor-pointer rounded-lg border border-stroke bg-background px-2 text-sm text-foreground disabled:opacity-60'
+
+function ServiceSelectors(): React.JSX.Element | null {
+  const { groups } = useGroups()
+  const selectProxy = useSelectProxy()
+  const [saving, setSaving] = useState(false)
+  const services = groups?.filter(
+    (group) =>
+      group.type === 'Selector' &&
+      /^[^a-z0-9]*(discord|youtube)$/i.test(group.name.trim()) &&
+      group.all.length > 0
+  )
+  if (!services?.length) return null
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {services.map((group) => (
+        <label key={group.name} className="grid min-w-0 gap-1 text-xs text-muted-foreground">
+          {/discord/i.test(group.name) ? 'Discord' : 'YouTube'}
+          <select
+            className={selectStyle}
+            value={group.now}
+            disabled={saving}
+            onChange={(event) => {
+              setSaving(true)
+              void selectProxy(group.name, event.target.value)
+                .catch((error) => toast.error(String(error)))
+                .finally(() => setSaving(false))
+            }}
+          >
+            {group.all.map(({ name }) => (
+              <option key={name} value={name}>
+                {name === 'DIRECT' ? '🔓 Без VPN' : name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </div>
+  )
+}
+
+const profileKey = 'zapret.selectedProfile'
+
+export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX.Element | null {
   const { t, i18n } = useTranslation()
   const { appConfig } = useAppConfig()
   const { controledMihomoConfig } = useControledMihomoConfig()
@@ -36,7 +82,7 @@ export function ZapretCard(): React.JSX.Element | null {
     refreshInterval: (status) => (status?.available ? 1000 : 0)
   })
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [selected, setSelected] = useState<string>()
+  const [selected, setSelected] = useState(() => localStorage.getItem(profileKey))
   const [busy, setBusy] = useState(false)
 
   if (!zapret?.available)
@@ -50,7 +96,9 @@ export function ZapretCard(): React.JSX.Element | null {
   const scan = zapret.scan
   const scanning = scan?.state === 'running' || scan?.state === 'restoring'
   const runningProfile = active && !scanning ? zapret.profile : undefined
-  const profile = selected ?? runningProfile ?? zapret.profile ?? zapret.profiles[0]
+  const profile =
+    runningProfile ??
+    (selected && zapret.profiles.includes(selected) ? selected : zapret.profiles[0])
   const pending = busy || scanning || zapret.state === 'starting' || zapret.state === 'stopping'
   const change = async (action: () => Promise<void>): Promise<void> => {
     setBusy(true)
@@ -64,10 +112,23 @@ export function ZapretCard(): React.JSX.Element | null {
     }
   }
 
+  const chooseProfile = (name: string): void => {
+    const save = (): void => {
+      setSelected(name)
+      localStorage.setItem(profileKey, name)
+    }
+    if (active)
+      void change(async () => {
+        await startZapret(name)
+        save()
+      })
+    else save()
+  }
+
   return (
     <section
       aria-label="Zapret"
-      className="flex flex-col gap-3 rounded-2xl border border-stroke bg-card p-4"
+      className="flex flex-col gap-2 rounded-2xl border border-stroke bg-card px-4 py-3"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Zap className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -75,7 +136,7 @@ export function ZapretCard(): React.JSX.Element | null {
           <h2 className="text-sm font-semibold">Zapret</h2>
           <p className="truncate text-xs text-muted-foreground" role="status">
             {t(`zapret.${scanning ? 'scanning' : zapret.state}`)}
-            {!scanning && profile && ` · ${(runningProfile ?? profile).replace(/\.bat$/, '')}`}
+            {runningProfile && ` · ${runningProfile.replace(/\.bat$/, '')}`}
           </p>
         </div>
         <Button
@@ -98,8 +159,42 @@ export function ZapretCard(): React.JSX.Element | null {
           {t('zapret.checkProfiles')}
         </Button>
       </div>
+      <label className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="shrink-0">{t('zapret.profile')}</span>
+        <select
+          className={selectStyle}
+          value={profile}
+          disabled={pending || !profile}
+          onChange={(event) => chooseProfile(event.target.value)}
+        >
+          {zapret.profiles.map((name) => (
+            <option key={name} value={name}>
+              {name.replace(/\.bat$/, '')}
+            </option>
+          ))}
+        </select>
+      </label>
+      {hasProfiles && (controledMihomoConfig?.mode ?? 'rule') === 'rule' && <ServiceSelectors />}
       {zapret.error && !scanning && (
         <p role="alert" className="text-xs text-destructive">
+          <label className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="shrink-0">{t('zapret.profile')}</span>
+            <select
+              className={selectStyle}
+              value={profile}
+              disabled={pending || !profile}
+              onChange={(event) => chooseProfile(event.target.value)}
+            >
+              {zapret.profiles.map((name) => (
+                <option key={name} value={name}>
+                  {name.replace(/\.bat$/, '')}
+                </option>
+              ))}
+            </select>
+          </label>
+          {hasProfiles && (controledMihomoConfig?.mode ?? 'rule') === 'rule' && (
+            <ServiceSelectors />
+          )}
           {zapret.error}
         </p>
       )}
@@ -116,7 +211,7 @@ export function ZapretCard(): React.JSX.Element | null {
               scan={scan}
               russian={i18n.language.startsWith('ru')}
               selected={profile}
-              onSelect={pending ? undefined : setSelected}
+              onSelect={pending ? undefined : chooseProfile}
             />
           )}
           {scanning ? (

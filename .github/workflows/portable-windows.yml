@@ -39,6 +39,8 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
       - name: Install Electron
         run: bun run install-electron
+      - name: Prepare Windows flag font
+        run: node scripts/prepare.mjs --font-only
       - name: Check types
         run: bun run typecheck
       - name: Run unit tests

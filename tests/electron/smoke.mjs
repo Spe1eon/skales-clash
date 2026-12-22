@@ -29,8 +29,16 @@ try {
   })
   await page.reload()
   await page.locator('[data-guide="sidebar-home-button"]').waitFor()
+  assert.ok(
+    await page.evaluate(async () => (await document.fonts.load('16px twemoji', '🇸🇪')).length)
+  )
   const zapret = page.getByRole('region', { name: 'Zapret' })
+  const profileMenu = zapret.getByRole('combobox', { name: 'Profile' })
+  await profileMenu.selectOption('general (ALT).bat')
   await zapret.getByRole('button', { name: 'Start Zapret' }).click()
+  await zapret.getByText('Running · general (ALT)', { exact: true }).waitFor()
+  await profileMenu.selectOption('general.bat')
+  await zapret.getByText('Running · general', { exact: true }).waitFor()
   await zapret.getByText('Running').waitFor()
   await zapret.getByRole('button', { name: 'Stop Zapret' }).click()
   await zapret.getByText('Off', { exact: false }).waitFor()
@@ -99,6 +107,16 @@ try {
   await page.screenshot({ path: join(output, 'editor.png') })
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await dialog.waitFor({ state: 'hidden' })
+  await page.locator('[data-guide="sidebar-home-button"]').click()
+  const discord = zapret.getByRole('combobox', { name: 'Discord' })
+  await discord.selectOption('🔓 Без VPN')
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('select')].some((s) => s.value === '🔓 Без VPN' && !s.disabled)
+  )
+  assert.equal(await zapret.getByRole('combobox', { name: 'YouTube' }).inputValue(), '🛡️ VPN')
+  await page.locator('[data-guide="home-group-selector"]').getByText('🇸🇪 Sweden').waitFor()
+  await page.locator('[data-guide="home-support-link"]').waitFor()
+  await page.screenshot({ path: join(output, 'home.png') })
   // The main Zapret action must not depend on a VPN subscription or global mode.
   await app.evaluate(({ ipcMain }) => {
     ipcMain.removeHandler('getProfileConfig')
@@ -119,7 +137,9 @@ try {
       'https://example.test/subscription'
   )
   await page.keyboard.press('Escape')
-  assert.equal(await zapret.getByRole('combobox').count(), 0)
+  await importDialog.waitFor({ state: 'hidden' })
+  await profileMenu.waitFor()
+  assert.equal(await zapret.getByRole('combobox').count(), 1)
   assert.deepEqual(errors, [])
   if (profile) {
     const commits = await page.evaluate(() =>

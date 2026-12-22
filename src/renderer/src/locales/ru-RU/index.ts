@@ -32,6 +32,7 @@ export default {
   },
 
   zapret: {
+    profile: 'Профиль',
     start: 'Включить Zapret',
     stop: 'Выключить Zapret',
     idle: 'Выключен',
@@ -40,7 +41,7 @@ export default {
     stopping: 'Остановка…',
     scanning: 'Проверка профилей',
     checkProfiles: 'Проверить профили',
-    scanDescription: 'Проверяем задержку ответа Discord API. Выбранный профиль применяется при следующем запуске Zapret.',
+    scanDescription: 'Проверяем задержку ответа Discord API. Если Zapret включён, выбор профиля сразу перезапустит его.',
     disconnectToScan: 'Отключите VPN, чтобы проверить профили.',
     cancelScan: 'Остановить проверку',
     rescan: 'Проверить снова'

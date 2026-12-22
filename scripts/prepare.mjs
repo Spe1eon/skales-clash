@@ -11,7 +11,8 @@ const TEMP_DIR = path.join(cwd, 'node_modules/.temp')
 let arch = process.arch
 const platform = process.platform
 const coreOnly = process.argv.includes('--core-only')
-const target = process.argv.slice(2).find((arg) => arg !== '--core-only')
+const fontOnly = process.argv.includes('--font-only')
+const target = process.argv.slice(2).find((arg) => !['--core-only', '--font-only'].includes(arg))
 if (target) arch = target.replace('--', '')
 
 if (process.env.SKIP_PREPARE === '1') {
@@ -278,7 +279,7 @@ const resolveFont = async () => {
   }
   await downloadFile(
     // 'https://github.com/googlefonts/noto-emoji/raw/main/fonts/NotoColorEmoji.ttf',
-    'https://github.com/Sav22999/emoji/raw/refs/heads/master/font/twemoji.woff2',
+    'https://raw.githubusercontent.com/Sav22999/emoji/92c7fb49768ffd46e2e8e570ac8158096c50b8ca/font/twemoji.woff2',
     targetPath
   )
 
@@ -344,7 +345,8 @@ const tasks = [
 async function runTask() {
   const task = tasks.shift()
   if (!task) return
-  if (coreOnly && task.name !== 'mihomo') return runTask()
+  if (fontOnly && task.name !== 'font') return runTask()
+  if (coreOnly && !['mihomo', 'font'].includes(task.name)) return runTask()
   if (task.winOnly && platform !== 'win32') return runTask()
   if (task.linuxOnly && platform !== 'linux') return runTask()
   if (task.unixOnly && platform === 'win32') return runTask()

@@ -6,7 +6,9 @@ const responses = {
   getAppConfig: { sysProxy: { enable: false }, appTheme: 'dark' },
   getProfileConfig: {
     current: 'test',
-    items: [{ id: 'test', name: 'Local fixture', type: 'local' }]
+    items: [
+      { id: 'test', name: 'Local fixture', type: 'local', supportUrl: 'https://t.me/example' }
+    ]
   },
   getControledMihomoConfig: { mode: 'rule' },
   getCoreState: { status: 'stopped' },
@@ -45,6 +47,13 @@ const responses = {
   getAppName: null,
   getIconDataURL: null
 }
+responses.mihomoGroups.unshift({
+  name: '🛡️ VPN',
+  type: 'Selector',
+  now: '🇸🇪 Sweden',
+  history: [],
+  all: [{ name: '🇸🇪 Sweden', history: [] }]
+})
 for (const [channel, response] of Object.entries(responses)) {
   ipcMain.handle(channel, () => response)
 }

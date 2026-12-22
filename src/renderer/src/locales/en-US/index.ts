@@ -32,6 +32,7 @@ export default {
   },
 
   zapret: {
+    profile: 'Profile',
     start: 'Start Zapret',
     stop: 'Stop Zapret',
     idle: 'Off',
@@ -40,7 +41,7 @@ export default {
     stopping: 'Stopping…',
     scanning: 'Scanning profiles',
     checkProfiles: 'Check profiles',
-    scanDescription: 'Measures Discord API response time. The selected profile takes effect the next time Zapret starts.',
+    scanDescription: 'Measures Discord API response time. Selecting a profile while Zapret is running restarts it immediately.',
     disconnectToScan: 'Disconnect the VPN to check profiles.',
     cancelScan: 'Stop scan',
     rescan: 'Check again'
