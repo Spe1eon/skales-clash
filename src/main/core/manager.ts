@@ -12,6 +12,7 @@ import {
   mihomoWorkConfigPath,
   mihomoWorkDir
 } from '../utils/dirs'
+import { stopZapret } from '../sys/zapret'
 import { generateProfile } from './factory'
 import { getRuntimeConfig, getRuntimeConfigStr } from './runtimeConfig'
 import {
@@ -878,6 +879,7 @@ export async function keepCoreAlive(): Promise<void> {
 }
 
 export async function quitWithoutCore(): Promise<void> {
+  await stopZapret()
   await keepCoreAlive()
   app.exit()
 }

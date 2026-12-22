@@ -10,12 +10,15 @@ import { getAppConfig } from '../config/app'
 import { getControledMihomoConfig } from '../config/controledMihomo'
 import { mihomoConfig } from '../core/mihomoApi'
 import { getCoreState } from '../core/status'
-import { dataDir, resourcesDir } from '../utils/dirs'
+import { dataDir, exeDir, resourcesDir } from '../utils/dirs'
 import { isZapretEdition, setZapretIsolation } from './zapret-isolation'
 import { stageZapretBundle } from './zapret-bundle'
+import { releaseWinDivert } from './winDivert'
 import { runProfileScan } from './zapret-scan'
 
 const release = '2.0.0'
+const runtimeDir = (): string => path.join(exeDir(), 'runtime', `flowseal-${release}`)
+
 const profileName = /^general(?: \([A-Z0-9 ]+\))?\.bat$/
 const runFile = promisify(execFile)
 const status: ZapretStatus = {
@@ -28,6 +31,14 @@ let workerDone: Promise<void> | undefined
 let activation = 0
 let operations: Promise<unknown> = Promise.resolve()
 let scanController: AbortController | undefined
+
+async function releaseDriver(): Promise<void> {
+  if (!isZapretEdition || worker) return
+  await releaseWinDivert(
+    [runtimeDir(), path.join(dataDir(), `flowseal-${release}`)],
+    path.join(dataDir(), 'zapret.log')
+  )
+}
 
 function isScanning(): boolean {
   return status.scan?.state === 'running' || status.scan?.state === 'restoring'
@@ -80,7 +91,7 @@ async function startWorker(profile: string): Promise<void> {
   const generation = ++activation
   setZapretIsolation(isScanning())
   try {
-    const folder = path.join(dataDir(), `flowseal-${release}`)
+    const folder = runtimeDir()
     await stageZapretBundle(bundledDir(), folder)
     if (generation !== activation) return
     const logPath = path.join(dataDir(), 'zapret.log')
@@ -182,7 +193,10 @@ export function startZapret(profile: string): Promise<void> {
 
 export function stopZapret(): Promise<void> {
   scanController?.abort()
-  return enqueue(stopWorker)
+  return enqueue(async () => {
+    await stopWorker()
+    await releaseDriver()
+  })
 }
 
 export function prepareVpnConnection(): Promise<void> {
@@ -290,6 +304,7 @@ export function scanZapretProfiles(): Promise<void> {
       }
     } finally {
       scanController = undefined
+      await releaseDriver()
     }
   })
 }

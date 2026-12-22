@@ -133,6 +133,16 @@ try {
   )
   await page.screenshot({ path: join(output, 'home.png') })
   await page.evaluate(() => {
+    location.hash = '/settings/general'
+  })
+  const startup = page.locator('#sw-auto-start')
+  await startup.click()
+  await page.locator('#sw-auto-start[aria-checked=true]').waitFor()
+  await page.locator('#sw-silent-start').click()
+  await page.locator('#sw-silent-start[aria-checked=true]').waitFor()
+  await startup.click()
+  await page.locator('#sw-auto-start[aria-checked=false]').waitFor()
+  await page.evaluate(() => {
     location.hash = '/settings/interface'
   })
   await page.getByText('Koala Clash', { exact: true }).click()

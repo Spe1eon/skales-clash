@@ -7,6 +7,8 @@ import { execFile } from 'child_process'
 import { existsSync } from 'fs'
 import { promisify } from 'util'
 import path from 'path'
+import { isZapretEdition } from './zapret-isolation'
+import { portableStartup } from './portableStartup'
 
 const appName = 'skales-clash'
 
@@ -70,6 +72,7 @@ async function autoRunUnelevated(): Promise<boolean> {
 }
 
 export async function checkAutoRun(): Promise<boolean> {
+  if (isZapretEdition) return portableStartup('check', exePath())
   if (process.platform === 'win32') {
     // Not when it was turned off in Task Manager
     return app.getLoginItemSettings().executableWillLaunchAtLogin || (await taskExists())
@@ -91,6 +94,11 @@ export async function checkAutoRun(): Promise<boolean> {
 }
 
 export async function enableAutoRun(): Promise<void> {
+  if (isZapretEdition) {
+    await portableStartup('enable', exePath())
+    app.setLoginItemSettings({ openAtLogin: false })
+    return
+  }
   if (process.platform === 'win32' && (await autoRunUnelevated())) {
     // A task left from before would start a second, elevated instance
     if (await taskExists()) {
@@ -143,6 +151,11 @@ Categories=Utility;
 }
 
 export async function disableAutoRun(): Promise<void> {
+  if (isZapretEdition) {
+    await portableStartup('disable', exePath())
+    app.setLoginItemSettings({ openAtLogin: false })
+    return
+  }
   if (process.platform === 'win32') {
     app.setLoginItemSettings({ openAtLogin: false })
     if (await taskExists()) {

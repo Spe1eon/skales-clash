@@ -45,6 +45,20 @@ jobs:
         run: bun run typecheck
       - name: Run unit tests
         run: bun run test
+      - name: Verify Windows login task registration and removal
+        shell: bash
+        env:
+          SKALES_TEST_STARTUP: '1'
+        run: |
+          set -o pipefail
+          if ! bun run test tests/portable-startup.test.ts 2>&1 | tee startup-test.log; then
+            error=$(tail -40 startup-test.log)
+            error=${error//%/%25}
+            error=${error//$'\n'/%0A}
+            error=${error//$'\r'/%0D}
+            echo "::error::$error"
+            exit 1
+          fi
       - name: Build renderer and main process
         run: bun run build:app
       - name: Run Electron smoke test

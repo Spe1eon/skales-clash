@@ -11,7 +11,7 @@ import {
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { Language, useLanguage } from '@renderer/hooks/use-language'
 import { platform } from '@renderer/utils/init'
-import { checkAutoRun, disableAutoRun, enableAutoRun } from '@renderer/utils/ipc'
+import { checkAutoRun, disableAutoRun, enableAutoRun, showTrayIcon } from '@renderer/utils/ipc'
 import {
   Group,
   NumberInput,
@@ -40,7 +40,12 @@ const GeneralSection: React.FC = () => {
     autoLightweightMode = isMac ? 'status' : 'core',
     autoLightweightDelay = isMac ? 30 : 60
   } = appConfig || {}
-  const { data: autoRun, mutate: mutateAutoRun } = useSWR('checkAutoRun', checkAutoRun)
+  const [savingStartup, setSavingStartup] = React.useState(false)
+  const {
+    data: autoRun,
+    error: startupError,
+    mutate: mutateAutoRun
+  } = useSWR('checkAutoRun', checkAutoRun, { shouldRetryOnError: false })
 
   const mode = !isMac && autoLightweightMode === 'status' ? 'tray' : autoLightweightMode
   const minDelay = minDelayFor(mode)
@@ -86,15 +91,19 @@ const GeneralSection: React.FC = () => {
         <SwitchRow
           id="auto-start"
           label={t('settings.general.autoStart')}
-          checked={!!autoRun}
+          checked={!startupError && !!autoRun}
+          description={startupError ? String(startupError) : undefined}
+          switchDisabled={savingStartup || (autoRun === undefined && !startupError)}
           onChange={async (v) => {
+            setSavingStartup(true)
             try {
               if (v) await enableAutoRun()
               else await disableAutoRun()
             } catch (e) {
               toast.error(`${e}`)
             } finally {
-              mutateAutoRun()
+              await mutateAutoRun()
+              setSavingStartup(false)
             }
           }}
         />
@@ -102,7 +111,14 @@ const GeneralSection: React.FC = () => {
           id="silent-start"
           label={t('settings.general.silentStart')}
           checked={silentStart}
-          onChange={(v) => patchAppConfig({ silentStart: v })}
+          onChange={async (v) => {
+            if (v && platform === 'win32' && appConfig?.disableTray) {
+              await patchAppConfig({ silentStart: true, disableTray: false })
+              await showTrayIcon()
+            } else {
+              await patchAppConfig({ silentStart: v })
+            }
+          }}
         />
       </Group>
 
@@ -126,7 +142,9 @@ const GeneralSection: React.FC = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="core">{t('settings.general.keepCore')}</SelectItem>
-                    <SelectItem value="status">{t('settings.general.keepCoreAndStatus')}</SelectItem>
+                    <SelectItem value="status">
+                      {t('settings.general.keepCoreAndStatus')}
+                    </SelectItem>
                     <SelectItem value="tray">{t('settings.general.keepCoreAndMenu')}</SelectItem>
                   </SelectContent>
                 </Select>

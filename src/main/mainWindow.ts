@@ -285,9 +285,9 @@ async function buildWindow(appConfig?: AppConfig): Promise<BrowserWindow> {
     win.webContents.send('window-maximized')
   })
   win.on('ready-to-show', async () => {
-    const { silentStart = false } = await getAppConfig()
+    const { silentStart = false, disableTray = false } = await getAppConfig()
     if (mainWindow !== win || win.isDestroyed()) return
-    if (!silentStart) {
+    if (!silentStart || (process.platform === 'win32' && disableTray)) {
       cancelLightweightMode()
       windowShown = true
       restoreMainWindowState?.()

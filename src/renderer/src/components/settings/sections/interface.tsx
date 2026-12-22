@@ -195,7 +195,10 @@ const InterfaceSection: React.FC = () => {
           label={isMac ? t('settings.interface.menuBarIcon') : t('settings.interface.trayIcon')}
           checked={!disableTray}
           onChange={async (v) => {
-            await patchAppConfig({ disableTray: !v })
+            await patchAppConfig({
+              disableTray: !v,
+              ...(!v && platform === 'win32' && { silentStart: false })
+            })
             if (v) showTrayIcon()
             else closeTrayIcon()
           }}

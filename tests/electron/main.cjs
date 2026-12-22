@@ -37,7 +37,6 @@ const responses = {
   serviceStatus: 'not-installed',
   testServiceConnection: false,
   getAutoRun: false,
-  checkAutoRun: false,
   checkElevateTask: false,
   getInterfaces: [],
   getThemes: [],
@@ -64,6 +63,14 @@ responses.mihomoGroups.unshift({
 for (const [channel, response] of Object.entries(responses)) {
   ipcMain.handle(channel, () => response)
 }
+let autoRun = false
+ipcMain.handle('checkAutoRun', () => autoRun)
+ipcMain.handle('enableAutoRun', () => {
+  autoRun = true
+})
+ipcMain.handle('disableAutoRun', () => {
+  autoRun = false
+})
 ipcMain.handle('patchAppConfig', (_, patch) => Object.assign(responses.getAppConfig, patch))
 ipcMain.handle('checkUpdate', () => ({
   version: '1.7.5-zapret.10',

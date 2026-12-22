@@ -43,8 +43,7 @@ const syncConfig = getAppConfigSync()
 // the refusal is not in the config yet, so honour it from the command line for this run.
 const elevationDeclinedByArg = process.argv.includes(ELEVATION_DECLINED_ARG)
 
-// The logon task runs the launcher in every permission mode, not only when the elevation task
-// is set up below
+// The portable Zapret edition starts its own EXE directly at login.
 if (process.platform === 'win32' && !is.dev && !isZapretEdition) {
   try {
     syncTaskLauncherSync()
@@ -193,37 +192,21 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', async (e) => {
-  if (!isQuitting && !notQuitDialog) {
-    e.preventDefault()
-
-    const now = Date.now()
-    if (now - lastQuitAttempt < 500) {
-      isQuitting = true
-      cancelLightweightMode()
-      triggerSysProxy(false, false)
-      await stopZapret()
-      await stopCore()
-      app.exit()
-      return
-    }
-    lastQuitAttempt = now
-
-    const confirmed = await showQuitConfirmDialog()
-
-    if (confirmed) {
-      isQuitting = true
-      cancelLightweightMode()
-      triggerSysProxy(false, false)
-      await stopZapret()
-      await stopCore()
-      app.exit()
-    }
-  } else if (notQuitDialog) {
-    isQuitting = true
-    cancelLightweightMode()
-    triggerSysProxy(false, false)
+  // Electron does not await this handler. Keep it alive until Zapret releases the driver.
+  e.preventDefault()
+  if (isQuitting) return
+  const now = Date.now()
+  const repeated = now - lastQuitAttempt < 500
+  lastQuitAttempt = now
+  if (!notQuitDialog && !repeated && !(await showQuitConfirmDialog())) return
+  if (isQuitting) return
+  isQuitting = true
+  cancelLightweightMode()
+  triggerSysProxy(false, false)
+  try {
     await stopZapret()
     await stopCore()
+  } finally {
     app.exit()
   }
 })
