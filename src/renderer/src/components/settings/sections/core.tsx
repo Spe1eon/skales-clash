@@ -87,18 +87,19 @@ const CoreSection: React.FC = () => {
     'getEffectiveLogLevel',
     getEffectiveLogLevel
   )
+  const { data: portable } = useSWR('isPortable', isPortable)
+  const showRights = !isWin || portable === false
   // Windows keeps the rights in a scheduled task, macOS and Linux on each core build
   const { data: taskCreated, mutate: mutateTask } = useSWR(
-    isWin ? 'checkElevateTask' : null,
+    isWin && showRights ? 'checkElevateTask' : null,
     checkElevateTask
   )
   const { data: coreRights, mutate: mutateRights } = useSWR(
     isWin ? null : 'checkCorePermission',
     checkCorePermission
   )
-  const { data: portable } = useSWR('isPortable', isPortable)
   // undefined only while the first check runs
-  const { data: service, mutate: mutateService } = useSWR('serviceStatus', () =>
+  const { data: service, mutate: mutateService } = useSWR(showRights ? 'serviceStatus' : null, () =>
     serviceStatus().catch(() => 'unknown' as const)
   )
   const goToSetting = useGoToSetting()
@@ -255,19 +256,19 @@ const CoreSection: React.FC = () => {
           id="core"
           label={t('settings.core.core')}
           description={
-            pendingAlpha
-              ? t('settings.core.alphaPending')
-              : fetchingAlpha
-                ? // The app started it, so it is a state, not a button the user pressed
-                  (
-                    <span role="status">
-                      <StateLine icon={<Spinner className="text-muted-foreground" />}>
-                        {t('settings.core.alphaFetching')}
-                      </StateLine>
-                    </span>
-                  )
-                : version?.version &&
-                  t('settings.core.version', { version: version.version.replace(/^v/, '') })
+            pendingAlpha ? (
+              t('settings.core.alphaPending')
+            ) : fetchingAlpha ? (
+              // The app started it, so it is a state, not a button the user pressed
+              <span role="status">
+                <StateLine icon={<Spinner className="text-muted-foreground" />}>
+                  {t('settings.core.alphaFetching')}
+                </StateLine>
+              </span>
+            ) : (
+              version?.version &&
+              t('settings.core.version', { version: version.version.replace(/^v/, '') })
+            )
           }
           control={
             <>
@@ -320,49 +321,51 @@ const CoreSection: React.FC = () => {
         />
       </Group>
 
-      <Group title={t('settings.core.rights')}>
-        <Row
-          id="perm-mode"
-          label={t('settings.core.howToRun')}
-          control={
-            <Segmented
-              ariaLabel={t('settings.core.howToRun')}
-              value={corePermissionMode}
-              onChange={onPermissionModeChange}
-              options={[
-                {
-                  value: 'elevated',
-                  label: isWin ? t('settings.core.taskScheduler') : t('settings.core.elevated')
-                },
-                {
-                  value: 'service',
-                  label: t('settings.core.serviceShort'),
-                  disabled: portable,
-                  hint: portable ? t('settings.core.servicePortable') : undefined
-                }
-              ]}
-            />
-          }
-        />
-        {corePermissionMode === 'service' ? (
-          <ServiceRow
-            status={service}
-            onStatus={(status) => mutateService(status, { revalidate: false })}
-            afterChange={afterServiceChange}
-          />
-        ) : isWin ? (
-          <TaskRow created={taskCreated} onChange={mutateTask} />
-        ) : (
-          <RightsRows
-            rights={coreRights}
-            builds={
-              cores && (cores.includes('mihomo-alpha') ? ['mihomo', 'mihomo-alpha'] : ['mihomo'])
+      {showRights && (
+        <Group title={t('settings.core.rights')}>
+          <Row
+            id="perm-mode"
+            label={t('settings.core.howToRun')}
+            control={
+              <Segmented
+                ariaLabel={t('settings.core.howToRun')}
+                value={corePermissionMode}
+                onChange={onPermissionModeChange}
+                options={[
+                  {
+                    value: 'elevated',
+                    label: isWin ? t('settings.core.taskScheduler') : t('settings.core.elevated')
+                  },
+                  {
+                    value: 'service',
+                    label: t('settings.core.serviceShort'),
+                    disabled: portable,
+                    hint: portable ? t('settings.core.servicePortable') : undefined
+                  }
+                ]}
+              />
             }
-            current={core}
-            onChange={mutateRights}
           />
-        )}
-      </Group>
+          {corePermissionMode === 'service' ? (
+            <ServiceRow
+              status={service}
+              onStatus={(status) => mutateService(status, { revalidate: false })}
+              afterChange={afterServiceChange}
+            />
+          ) : isWin ? (
+            <TaskRow created={taskCreated} onChange={mutateTask} />
+          ) : (
+            <RightsRows
+              rights={coreRights}
+              builds={
+                cores && (cores.includes('mihomo-alpha') ? ['mihomo', 'mihomo-alpha'] : ['mihomo'])
+              }
+              current={core}
+              onChange={mutateRights}
+            />
+          )}
+        </Group>
+      )}
 
       <Group title={t('settings.core.logs')}>
         <Row

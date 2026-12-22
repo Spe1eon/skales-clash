@@ -7,7 +7,14 @@ const responses = {
   getProfileConfig: {
     current: 'test',
     items: [
-      { id: 'test', name: 'Local fixture', type: 'local', supportUrl: 'https://t.me/example' }
+      {
+        id: 'test',
+        name: 'Local fixture',
+        type: 'local',
+        announce: 'Active subscription',
+        extra: { total: 0, expire: 0 },
+        supportUrl: 'https://t.me/example'
+      }
     ]
   },
   getControledMihomoConfig: { mode: 'rule' },

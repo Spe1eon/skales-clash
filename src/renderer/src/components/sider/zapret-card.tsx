@@ -128,7 +128,7 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
   return (
     <section
       aria-label="Zapret"
-      className="flex flex-col gap-2 rounded-2xl border border-stroke bg-card px-4 py-3"
+      className="flex flex-col gap-2.5 rounded-2xl border border-stroke bg-card px-4 py-3"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Zap className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -177,24 +177,6 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
       {hasProfiles && (controledMihomoConfig?.mode ?? 'rule') === 'rule' && <ServiceSelectors />}
       {zapret.error && !scanning && (
         <p role="alert" className="text-xs text-destructive">
-          <label className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="shrink-0">{t('zapret.profile')}</span>
-            <select
-              className={selectStyle}
-              value={profile}
-              disabled={pending || !profile}
-              onChange={(event) => chooseProfile(event.target.value)}
-            >
-              {zapret.profiles.map((name) => (
-                <option key={name} value={name}>
-                  {name.replace(/\.bat$/, '')}
-                </option>
-              ))}
-            </select>
-          </label>
-          {hasProfiles && (controledMihomoConfig?.mode ?? 'rule') === 'rule' && (
-            <ServiceSelectors />
-          )}
           {zapret.error}
         </p>
       )}

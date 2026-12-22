@@ -116,6 +116,21 @@ try {
   assert.equal(await zapret.getByRole('combobox', { name: 'YouTube' }).inputValue(), '🛡️ VPN')
   await page.locator('[data-guide="home-group-selector"]').getByText('🇸🇪 Sweden').waitFor()
   await page.locator('[data-guide="home-support-link"]').waitFor()
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setContentSize(800, 700)
+  )
+  await page.waitForFunction(() => innerWidth === 800 && innerHeight === 700)
+  const power = await page.locator('[data-guide="home-power-toggle"]').boundingBox()
+  const connection = await page.locator('[data-guide="home-connection"]').boundingBox()
+  const controls = await zapret.boundingBox()
+  assert.ok(connection.y - power.y - power.height >= 24)
+  assert.ok(controls.y - connection.y - connection.height >= 24)
+  assert.ok(
+    await page
+      .locator('.content')
+      .first()
+      .evaluate((el) => el.scrollHeight === el.clientHeight)
+  )
   await page.screenshot({ path: join(output, 'home.png') })
   // The main Zapret action must not depend on a VPN subscription or global mode.
   await app.evaluate(({ ipcMain }) => {
@@ -136,7 +151,7 @@ try {
       document.querySelector('textarea[placeholder="https://…"]')?.value ===
       'https://example.test/subscription'
   )
-  await page.keyboard.press('Escape')
+  await importDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await importDialog.waitFor({ state: 'hidden' })
   await profileMenu.waitFor()
   assert.equal(await zapret.getByRole('combobox').count(), 1)
