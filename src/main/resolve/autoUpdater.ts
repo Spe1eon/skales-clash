@@ -15,13 +15,14 @@ import { t } from '../utils/i18n'
 import { getAppConfig } from '../config/app'
 import { installAppUpdate } from '../service/api'
 import { ElevationCancelledError, startElevated } from '../utils/elevation'
+import { isZapretEdition } from '../sys/zapret-isolation'
 import { portableRelease } from './portableRelease'
 
 let downloadCancelToken: CancelTokenSource | null = null
 
 export async function checkUpdate(): Promise<AppVersion | undefined> {
   const installed = app.getVersion()
-  if (installed.includes('-zapret.')) {
+  if (isZapretEdition) {
     const { data } = await axios.get('https://api.github.com/repos/Spe1eon/skales-clash/releases', {
       params: { per_page: 30 },
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'skales-clash' },

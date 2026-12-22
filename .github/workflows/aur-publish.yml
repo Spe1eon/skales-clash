@@ -21,7 +21,7 @@ on:
 
 jobs:
   aur-publish:
-    if: github.event_name != 'release' || !github.event.release.prerelease
+    if: github.event_name != 'release' || (!github.event.release.prerelease && !endsWith(github.event.release.name, 'Windows x64'))
     runs-on: ubuntu-latest
     steps:
       - name: Setup SSH for AUR

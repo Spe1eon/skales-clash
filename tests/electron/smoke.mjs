@@ -178,7 +178,7 @@ try {
   await page.getByRole('button', { name: 'Download ZIP' }).click()
   assert.equal(
     await app.evaluate(() => globalThis.downloadUrl),
-    'https://github.com/Spe1eon/skales-clash/releases/download/v1.7.5-zapret.10/Skales-Clash-1.7.5-r10-win-x64.zip'
+    'https://github.com/Spe1eon/skales-clash/releases/download/v1.0.1/Skales-Clash-1.0.1-win-x64.zip'
   )
   await page.keyboard.press('Escape')
   // The main Zapret action must not depend on a VPN subscription or global mode.

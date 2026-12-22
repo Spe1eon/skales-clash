@@ -1,10 +1,13 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { app } from 'electron'
 
 export const isZapretEdition =
   process.platform === 'win32' &&
   process.arch === 'x64' &&
   app?.isPackaged === true &&
-  app.getVersion().includes('-zapret.')
+  !!process.resourcesPath &&
+  existsSync(path.join(process.resourcesPath, 'zapret', 'flowseal'))
 
 let isolated = false
 

@@ -1,12 +1,13 @@
 interface Release {
   tag_name: string
   draft: boolean
+  prerelease: boolean
   body?: string
   assets: { name: string; state: string }[]
 }
 
 function parts(version: string): number[] | undefined {
-  return /^(\d+)\.(\d+)\.(\d+)-zapret\.(\d+)$/.exec(version)?.slice(1).map(Number)
+  return /^(\d+)\.(\d+)\.(\d+)$/.exec(version)?.slice(1).map(Number)
 }
 
 function newer(a: number[], b: number[]): boolean {
@@ -14,18 +15,18 @@ function newer(a: number[], b: number[]): boolean {
   return index !== -1 && a[index] > b[index]
 }
 
-// Portable builds are GitHub prereleases. The stable channel's latest.yml never lists them.
+// The original 1.7.5-zapret builds predate Skales 1.0.0 and are never stable upgrades.
 export function portableRelease(releases: Release[], installed: string): AppVersion | undefined {
   const current = parts(installed)
   if (!current || !Array.isArray(releases)) throw new Error('Invalid portable release metadata')
   let best: number[] | undefined
   let latest: AppVersion | undefined
   for (const release of releases) {
-    if (release.draft || !release.tag_name?.startsWith('v')) continue
+    if (release.draft || release.prerelease || !release.tag_name?.startsWith('v')) continue
     const version = release.tag_name.slice(1)
     const numbers = parts(version)
     if (!numbers || (best && !newer(numbers, best))) continue
-    const file = `Skales-Clash-${numbers.slice(0, 3).join('.')}-r${numbers[3]}-win-x64.zip`
+    const file = `Skales-Clash-${version}-win-x64.zip`
     if (!release.assets?.some((asset) => asset.name === file && asset.state === 'uploaded'))
       continue
     best = numbers

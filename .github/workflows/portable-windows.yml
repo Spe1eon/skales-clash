@@ -88,25 +88,27 @@ jobs:
       - name: Package portable app
         shell: pwsh
         run: |
-          $release = Get-Content electron-builder.zapret.yml | Select-String '^  version: (\d+\.\d+\.\d+)-zapret\.(\d+)$'
-          if (-not $release) { throw 'Missing Zapret release version' }
-          $version = $release.Matches[0].Groups[1].Value
-          $revision = $release.Matches[0].Groups[2].Value
-          $portable = "../skales-clash-build-r$revision/win-unpacked"
-          if (!(Test-Path "$portable/Skales Clash.exe")) { throw 'Missing Windows executable' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable version' }
+          $portable = '../skales-clash-portable/win-unpacked'
+          foreach ($file in 'Skales Clash.exe', 'resources/zapret/skales-zapret-supervisor.exe', 'resources/zapret/flowseal/general.bat') {
+            if (!(Test-Path "$portable/$file")) { throw "Missing $file" }
+          }
+          $product = (Get-Item "$portable/Skales Clash.exe").VersionInfo.ProductVersion
+          if ($product -notin @($version, "$version.0")) { throw "Unexpected EXE version $product" }
           New-Item -ItemType File -Path "$portable/PORTABLE" | Out-Null
           Copy-Item LICENSE "$portable/LICENSE"
           Copy-Item build/zapret-portable/README.ru.txt "$portable/README.ru.txt"
-          $archive = "Skales-Clash-$version-r$revision-win-x64.zip"
+          $archive = "Skales-Clash-$version-win-x64.zip"
           Compress-Archive -Path "$portable/*" -DestinationPath $archive
           $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           "RELEASE_ASSET=$archive" >> $env:GITHUB_ENV
-          "RELEASE_TAG=v$version-zapret.$revision" >> $env:GITHUB_ENV
-          "RELEASE_TITLE=Skales Clash r$revision · Windows x64" >> $env:GITHUB_ENV
+          "RELEASE_TAG=v$version" >> $env:GITHUB_ENV
+          "RELEASE_TITLE=Skales Clash $version · Windows x64" >> $env:GITHUB_ENV
           Copy-Item build/zapret-portable/RELEASE.ru.md release-notes.md
           Add-Content release-notes.md "`nSHA-256 архива: $hash"
       - name: Publish Windows release
         shell: bash
         run: |
           gh release create "$RELEASE_TAG" "$RELEASE_ASSET" --target "$GITHUB_SHA" \
-            --title "$RELEASE_TITLE" --notes-file release-notes.md --prerelease
+            --title "$RELEASE_TITLE" --notes-file release-notes.md --latest
