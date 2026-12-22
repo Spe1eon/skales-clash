@@ -307,7 +307,15 @@ async function buildWindow(appConfig?: AppConfig): Promise<BrowserWindow> {
     }
   })
 
+  // A window created with show:false can still report document.hidden=false in the tray.
+  const backgroundVisible = (visible: boolean): void => {
+    if (!win.isDestroyed()) win.webContents.send('window-visibility', visible)
+  }
+  win.on('hide', () => backgroundVisible(false))
+  win.on('minimize', () => backgroundVisible(false))
+  win.on('restore', () => backgroundVisible(win.isVisible()))
   win.on('show', () => {
+    backgroundVisible(!win.isMinimized())
     if (win.isDestroyed()) return
     try {
       win.webContents.invalidate()

@@ -187,6 +187,14 @@ const InterfaceSection: React.FC = () => {
             />
           }
         />
+        {appConfig?.palette !== 'classic' && (
+          <SwitchRow
+            id="animate-background"
+            label={t('settings.interface.animateBackground')}
+            checked={appConfig?.animateBackground ?? true}
+            onChange={(animateBackground) => patchAppConfig({ animateBackground })}
+          />
+        )}
       </Group>
 
       <Group title={isMac ? t('settings.interface.menuBarAndDock') : t('settings.interface.tray')}>

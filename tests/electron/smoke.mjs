@@ -145,12 +145,26 @@ try {
   await page.evaluate(() => {
     location.hash = '/settings/interface'
   })
+  const motion = page.locator('#sw-animate-background')
+  await motion.click()
+  await page.locator('.skales-sky[data-moving="false"]').waitFor()
+  assert.equal(
+    await page
+      .locator('.skales-sky svg')
+      .first()
+      .evaluate((el) => getComputedStyle(el).animationPlayState),
+    'paused'
+  )
   await page.getByText('Koala Clash', { exact: true }).click()
+  await page.locator('.skales-sky').waitFor({ state: 'detached' })
   await page.waitForFunction(() => document.documentElement.dataset.palette === 'classic')
   await page.reload()
   await page.waitForFunction(() => document.documentElement.dataset.palette === 'classic')
   await page.getByText('Skales', { exact: true }).click()
   await page.waitForFunction(() => document.documentElement.dataset.palette === 'skales')
+  await page.locator('#sw-animate-background[aria-checked=false]').waitFor()
+  await motion.click()
+  await page.locator('#sw-animate-background[aria-checked=true]').waitFor()
   await page.evaluate(() => {
     location.hash = '/settings/about'
   })

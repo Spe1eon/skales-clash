@@ -49,6 +49,7 @@ interface AppConfig {
   proxyInTray: boolean
   appTheme: AppTheme
   palette?: 'skales' | 'classic'
+  animateBackground?: boolean
   customTheme?: string
   autoCheckUpdate: boolean
   silentStart: boolean

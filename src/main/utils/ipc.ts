@@ -355,6 +355,7 @@ export function registerIpcMainHandlers(): void {
   ipcMain.handle('windowClose', () => {
     mainWindow?.close()
   })
+  ipcMain.handle('windowIsVisible', () => !!mainWindow?.isVisible() && !mainWindow.isMinimized())
   ipcMain.handle('windowIsMaximized', () => {
     return mainWindow?.isMaximized() ?? false
   })

@@ -481,6 +481,7 @@ export default {
     interface: {
       title: 'Appearance',
       theme: 'Theme',
+      animateBackground: 'Animate background',
       palette: 'Color scheme',
       themeSystem: 'System',
       themeLight: 'Light',

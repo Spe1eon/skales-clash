@@ -175,12 +175,11 @@
   margin-left: 0 !important;
   color: var(--foreground) !important;
   border-color: var(--stroke-power-on) !important;
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in oklab, var(--gradient-start-power-on) 56%, transparent),
-      color-mix(in oklab, var(--gradient-end-power-on) 56%, transparent)
-    ) !important;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--gradient-start-power-on) 56%, transparent),
+    color-mix(in oklab, var(--gradient-end-power-on) 56%, transparent)
+  ) !important;
 }
 
 .driver-popover-next-btn:hover,
@@ -479,10 +478,9 @@
 
 .skales-window {
   background:
-    radial-gradient(ellipse at 42% 38%, var(--glow), transparent 49%),
-    radial-gradient(ellipse at 40% 95%, var(--glow-secondary), transparent 40%),
-    radial-gradient(ellipse at 79% 85%, var(--glow-edge), transparent 39%),
-    var(--app-bg);
+    radial-gradient(ellipse 48% 54% at 17% 15%, var(--glow), transparent),
+    radial-gradient(ellipse 34% 39% at 29% 103%, var(--glow-secondary), transparent),
+    radial-gradient(ellipse 36% 42% at 93% 70%, var(--glow-edge), transparent), var(--app-bg);
 }
 
 .skales-window [data-sidebar='menu-button'][data-active='true'] {
@@ -495,4 +493,39 @@
 }
 :root[data-palette='classic'] .skales-window[data-home='true'] {
   background-image: var(--map);
+}
+
+.skales-sky {
+  color: #335ba9;
+  opacity: 0.62;
+}
+.dark .skales-sky {
+  color: #77b5ff;
+  opacity: 0.92;
+}
+.skales-sky svg {
+  width: clamp(94px, 11vmin, 144px);
+  translate: -50% -50%;
+  animation: constellation 24s ease-in-out infinite;
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skales-sky[data-moving='true'] svg {
+    animation-play-state: running;
+  }
+}
+@keyframes constellation {
+  0%,
+  100% {
+    transform: translate(-9px, 4px) rotate(-5deg);
+    opacity: 0.65;
+  }
+  34% {
+    transform: translate(6px, -10px) rotate(4deg);
+    opacity: 1;
+  }
+  68% {
+    transform: translate(10px, 9px) rotate(1deg);
+    opacity: 0.8;
+  }
 }

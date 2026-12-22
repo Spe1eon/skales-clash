@@ -490,6 +490,7 @@ export default {
     interface: {
       title: 'Интерфейс',
       theme: 'Тема',
+      animateBackground: 'Анимация фона',
       palette: 'Цветовая схема',
       themeSystem: 'Как в системе',
       themeLight: 'Светлая',

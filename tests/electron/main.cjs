@@ -144,6 +144,9 @@ app.whenReady().then(async () => {
     height: 760,
     webPreferences: { preload: path.resolve('out/preload/index.js'), sandbox: false }
   })
+  ipcMain.handle('windowIsVisible', () => win.isVisible() && !win.isMinimized())
+  win.on('hide', () => win.webContents.send('window-visibility', false))
+  win.on('show', () => win.webContents.send('window-visibility', true))
   ipcMain.handle('windowClose', () => win.close())
   win.on('closed', () => app.quit())
   await win.loadFile(path.resolve('out/renderer/index.html'))

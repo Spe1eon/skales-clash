@@ -216,3 +216,13 @@ it('only releases Electron after the renderer and native helper both confirm the
   expect(exit).toHaveBeenCalledOnce()
   expect(cancel).not.toHaveBeenCalled()
 })
+
+it('pauses the background on hide or minimize and resumes it on show', async () => {
+  const win = await createWindow()
+  win.emit('hide')
+  expect(win.webContents.send).toHaveBeenLastCalledWith('window-visibility', false)
+  win.emit('show')
+  expect(win.webContents.send).toHaveBeenLastCalledWith('window-visibility', true)
+  win.emit('minimize')
+  expect(win.webContents.send).toHaveBeenLastCalledWith('window-visibility', false)
+})

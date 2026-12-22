@@ -20,6 +20,7 @@ import { platform } from '@renderer/utils/init'
 import useSWR from 'swr'
 import ConfirmModal from '@renderer/components/base/base-confirm'
 import { SidebarProvider } from '@renderer/components/ui/sidebar'
+import { SkalesBackground } from '@renderer/components/skales-background'
 import AppSidebar from '@renderer/components/app-sidebar'
 import UpdateBanner from '@renderer/components/updater/update-banner'
 import HwidLimitAlert from '@renderer/components/profiles/hwid-limit-alert'
@@ -168,6 +169,9 @@ const App: React.FC = () => {
       className="skales-window relative h-screen w-full overflow-hidden"
       data-home={pathname === '/' || pathname === '/home'}
     >
+      {appConfig?.palette !== 'classic' && (
+        <SkalesBackground animated={appConfig?.animateBackground ?? true} />
+      )}
       {showQuitConfirm && (
         <ConfirmModal
           title={t('modal.confirmQuit')}
