@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { isDraftDirty, useRulesDraftStore } from '@renderer/store/rules-draft-store'
 import { useTheme } from 'next-themes'
 import React, { Suspense, useEffect, useRef, useState } from 'react'
-import { NavigateFunction, useNavigate, useRoutes } from 'react-router-dom'
+import { NavigateFunction, useLocation, useNavigate, useRoutes } from 'react-router-dom'
 import './i18n'
 import { useTranslation } from 'react-i18next'
 import routes from '@renderer/routes'
@@ -39,6 +39,7 @@ const App: React.FC = () => {
   const { appTheme = 'system', customTheme, autoCheckUpdate } = appConfig || {}
   const { setTheme, systemTheme } = useTheme()
   navigate = useNavigate()
+  const { pathname } = useLocation()
   const page = useRoutes(routes)
   useSWR(
     autoCheckUpdate ? ['checkUpdate'] : undefined,
@@ -165,6 +166,7 @@ const App: React.FC = () => {
     <SidebarProvider
       defaultOpen={false}
       className="skales-window relative h-screen w-full overflow-hidden"
+      data-home={pathname === '/' || pathname === '/home'}
     >
       {showQuitConfirm && (
         <ConfirmModal

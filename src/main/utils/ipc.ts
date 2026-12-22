@@ -101,6 +101,7 @@ import { registerShortcut } from '../resolve/shortcut'
 import { closeMainWindow, showMainWindow, triggerMainWindow } from '../mainWindow'
 import {
   mainWindow,
+  customTrayWindow,
   needsFirstRunAdmin,
   setNeedsFirstRunAdmin,
   setNotQuitDialog,
@@ -207,7 +208,12 @@ export function registerIpcMainHandlers(): void {
   ipcMain.handle('enableAutoRun', ipcErrorWrapper(enableAutoRun))
   ipcMain.handle('disableAutoRun', ipcErrorWrapper(disableAutoRun))
   ipcMain.handle('getAppConfig', (_e, force) => ipcErrorWrapper(getAppConfig)(force))
-  ipcMain.handle('patchAppConfig', (_e, config) => ipcErrorWrapper(patchAppConfig)(config))
+  ipcMain.handle('patchAppConfig', (_e, config) =>
+    ipcErrorWrapper(async (patch: Partial<AppConfig>) => {
+      await patchAppConfig(patch)
+      if (patch.palette) safeSend(customTrayWindow, 'appConfigUpdated')
+    })(config)
+  )
   ipcMain.handle('getControledMihomoConfig', (_e, force) =>
     ipcErrorWrapper(getControledMihomoConfig)(force)
   )

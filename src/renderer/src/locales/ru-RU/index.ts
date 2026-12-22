@@ -490,6 +490,7 @@ export default {
     interface: {
       title: 'Интерфейс',
       theme: 'Тема',
+      palette: 'Цветовая схема',
       themeSystem: 'Как в системе',
       themeLight: 'Светлая',
       themeDark: 'Тёмная',
@@ -847,6 +848,7 @@ export default {
   },
 
   updater: {
+    downloadZip: 'Скачать ZIP',
     versionReady: 'Версия {{version}} доступна',
     whatsNew: 'Что нового',
     details: 'Подробнее',

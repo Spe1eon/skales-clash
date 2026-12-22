@@ -2,9 +2,9 @@ appId: com.skales-clash.zapret
 productName: Skales Clash
 directories:
   buildResources: build
-  output: ../skales-clash-build-r8
+  output: ../skales-clash-build-r9
 extraMetadata:
-  version: 1.7.5-zapret.8
+  version: 1.7.5-zapret.9
 files:
   - 'out/**'
   - 'resources/**'

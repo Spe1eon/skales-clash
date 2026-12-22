@@ -14,6 +14,10 @@ const AppConfigContext = createContext<AppConfigContextType | undefined>(undefin
 export const AppConfigProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { data: appConfig, mutate: mutateAppConfig } = useSWR('getConfig', () => getAppConfig())
 
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.palette = appConfig?.palette ?? 'skales'
+  }, [appConfig?.palette])
+
   const patchAppConfig = async (value: Partial<AppConfig>): Promise<void> => {
     try {
       await patch(value)

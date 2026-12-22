@@ -481,6 +481,7 @@ export default {
     interface: {
       title: 'Appearance',
       theme: 'Theme',
+      palette: 'Color scheme',
       themeSystem: 'System',
       themeLight: 'Light',
       themeDark: 'Dark',
@@ -833,6 +834,7 @@ export default {
   },
 
   updater: {
+    downloadZip: 'Download ZIP',
     versionReady: 'Version {{version}} is available',
     whatsNew: "What's new",
     details: 'Details',

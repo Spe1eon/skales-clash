@@ -25,6 +25,7 @@ const AboutSection: React.FC = () => {
 
   const onCheckUpdate = async (): Promise<void> => {
     setChecking(true)
+    setCheckedAt(null)
     try {
       const latest = await checkUpdate()
       if (latest) {

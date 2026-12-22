@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import './emoji.css';
 @import './skales.css';
+@import './classic.css';
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

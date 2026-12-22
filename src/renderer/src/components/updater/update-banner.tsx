@@ -27,7 +27,7 @@ const noDragStyle = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
 
 // The app installs its own update only where main has a package for it (Windows and macOS);
 // elsewhere, as on Linux, the release page is the action
-const selfUpdates = platform === 'win32' || platform === 'darwin'
+const canInstall = platform === 'win32' || platform === 'darwin'
 
 // One spring for the banner's size and its contents; a failed update shakes it once
 const spring = { type: 'spring', bounce: 0.2, duration: 0.45 } as const
@@ -161,8 +161,10 @@ const UpdateBanner: React.FC<Props> = ({ latest }) => {
   const phase = phaseOf(status, starting)
   const idle = phase === 'ready' || phase === 'failed'
 
+  const selfUpdates = canInstall && !latest.portableUrl
+  const tag = latest.portableUrl ? 'v' + latest.version : latest.version
   const openRelease = (): void => {
-    window.open(`https://github.com/Spe1eon/skales-clash/releases/tag/${latest.version}`)
+    window.open(`https://github.com/Spe1eon/skales-clash/releases/tag/${tag}`)
   }
 
   const startUpdate = async (): Promise<void> => {
@@ -305,7 +307,21 @@ const UpdateBanner: React.FC<Props> = ({ latest }) => {
               <p className="text-[13px] text-muted-foreground">{t('updater.restartHint')}</p>
             )}
             <div className="flex items-center gap-2">
-              {selfUpdates ? (
+              {latest.portableUrl ? (
+                <>
+                  <Button size="sm" variant="ghost" onClick={openRelease}>
+                    <ExternalLink />
+                    GitHub
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="ml-auto"
+                    onClick={() => window.open(latest.portableUrl)}
+                  >
+                    {t('updater.downloadZip')}
+                  </Button>
+                </>
+              ) : selfUpdates ? (
                 <>
                   <Button size="sm" variant="ghost" className="-ml-2" onClick={openRelease}>
                     <ExternalLink />

@@ -1,6 +1,7 @@
 interface AppVersion {
   version: string
   changelog: string
+  portableUrl?: string
 }
 
 interface ISysProxyConfig {
@@ -47,6 +48,7 @@ interface AppConfig {
   useWindowFrame: boolean
   proxyInTray: boolean
   appTheme: AppTheme
+  palette?: 'skales' | 'classic'
   customTheme?: string
   autoCheckUpdate: boolean
   silentStart: boolean

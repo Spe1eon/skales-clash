@@ -64,6 +64,13 @@ responses.mihomoGroups.unshift({
 for (const [channel, response] of Object.entries(responses)) {
   ipcMain.handle(channel, () => response)
 }
+ipcMain.handle('patchAppConfig', (_, patch) => Object.assign(responses.getAppConfig, patch))
+ipcMain.handle('checkUpdate', () => ({
+  version: '1.7.5-zapret.10',
+  changelog: 'Portable release',
+  portableUrl:
+    'https://github.com/Spe1eon/skales-clash/releases/download/v1.7.5-zapret.10/Skales-Clash-1.7.5-r10-win-x64.zip'
+}))
 const zapret = {
   available: true,
   state: 'idle',

@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import './emoji.css';
 @import './skales.css';
+@import './classic.css';
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -487,4 +488,11 @@
 .skales-window [data-sidebar='menu-button'][data-active='true'] {
   background: var(--primary);
   color: var(--primary-foreground);
+}
+
+:root[data-palette='classic'] .skales-window {
+  background: var(--app-bg) var(--map-soft) center / cover;
+}
+:root[data-palette='classic'] .skales-window[data-home='true'] {
+  background-image: var(--map);
 }

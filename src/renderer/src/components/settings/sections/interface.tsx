@@ -18,11 +18,23 @@ import { TrayButton, trayClickAction } from '../../../../../shared/tray-click'
 
 // The window backgrounds the app itself uses, drawn small
 function MiniWindow(props: { dark: boolean; className?: string }): React.JSX.Element {
-  const surface = props.dark ? '#25375b' : 'rgb(255 255 255 / 0.75)'
+  const classic = useAppConfig().appConfig?.palette === 'classic'
+  const surface = props.dark
+    ? classic
+      ? 'rgb(60 82 120 / 0.6)'
+      : '#25375b'
+    : 'rgb(255 255 255 / 0.75)'
+  const background = classic
+    ? props.dark
+      ? '#080F16'
+      : '#C5D4F1'
+    : props.dark
+      ? '#0b101f'
+      : '#edf2fc'
   return (
     <div
       className={cn('flex h-full w-full gap-1 p-1.5', props.className)}
-      style={{ backgroundColor: props.dark ? '#0b101f' : '#edf2fc' }}
+      style={{ backgroundColor: background }}
     >
       <div className="w-3 rounded-sm" style={{ backgroundColor: surface }} />
       <div className="flex flex-1 flex-col gap-1">
@@ -160,6 +172,21 @@ const InterfaceSection: React.FC = () => {
     <Section title={t('settings.interface.title')}>
       <Group title={t('settings.interface.theme')}>
         <ThemePicker />
+        <Row
+          id="palette"
+          label={t('settings.interface.palette')}
+          control={
+            <Segmented
+              ariaLabel={t('settings.interface.palette')}
+              value={appConfig?.palette ?? 'skales'}
+              onChange={(palette) => patchAppConfig({ palette })}
+              options={[
+                { value: 'skales', label: 'Skales' },
+                { value: 'classic', label: 'Koala Clash' }
+              ]}
+            />
+          }
+        />
       </Group>
 
       <Group title={isMac ? t('settings.interface.menuBarAndDock') : t('settings.interface.tray')}>

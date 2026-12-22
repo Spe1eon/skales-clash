@@ -132,6 +132,31 @@ try {
       .evaluate((el) => el.scrollHeight === el.clientHeight)
   )
   await page.screenshot({ path: join(output, 'home.png') })
+  await page.evaluate(() => {
+    location.hash = '/settings/interface'
+  })
+  await page.getByText('Koala Clash', { exact: true }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.palette === 'classic')
+  await page.reload()
+  await page.waitForFunction(() => document.documentElement.dataset.palette === 'classic')
+  await page.getByText('Skales', { exact: true }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.palette === 'skales')
+  await page.evaluate(() => {
+    location.hash = '/settings/about'
+  })
+  await page.getByRole('button', { name: 'Check for updates', exact: true }).click()
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].webContents.setWindowOpenHandler(({ url }) => {
+      globalThis.downloadUrl = url
+      return { action: 'deny' }
+    })
+  })
+  await page.getByRole('button', { name: 'Download ZIP' }).click()
+  assert.equal(
+    await app.evaluate(() => globalThis.downloadUrl),
+    'https://github.com/Spe1eon/skales-clash/releases/download/v1.7.5-zapret.10/Skales-Clash-1.7.5-r10-win-x64.zip'
+  )
+  await page.keyboard.press('Escape')
   // The main Zapret action must not depend on a VPN subscription or global mode.
   await app.evaluate(({ ipcMain }) => {
     ipcMain.removeHandler('getProfileConfig')

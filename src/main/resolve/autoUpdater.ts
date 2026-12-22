@@ -15,11 +15,20 @@ import { t } from '../utils/i18n'
 import { getAppConfig } from '../config/app'
 import { installAppUpdate } from '../service/api'
 import { ElevationCancelledError, startElevated } from '../utils/elevation'
+import { portableRelease } from './portableRelease'
 
 let downloadCancelToken: CancelTokenSource | null = null
 
 export async function checkUpdate(): Promise<AppVersion | undefined> {
-  if (app.getVersion().includes('-zapret.')) return undefined
+  const installed = app.getVersion()
+  if (installed.includes('-zapret.')) {
+    const { data } = await axios.get('https://api.github.com/repos/Spe1eon/skales-clash/releases', {
+      params: { per_page: 30 },
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'skales-clash' },
+      timeout: 15000
+    })
+    return portableRelease(data, installed)
+  }
   const { 'mixed-port': mixedPort = 0 } = (await getRuntimeConfig()) ?? {}
   const url = 'https://github.com/Spe1eon/skales-clash/releases/latest/download/latest.yml'
   const res = await axios.get(url, {
