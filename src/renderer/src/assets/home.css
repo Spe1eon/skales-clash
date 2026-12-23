@@ -1,0 +1,32 @@
+@keyframes vpn-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  20% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vpn-wave {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 50%;
+    border: 1.5px solid var(--stroke-power-on);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--gradient-start-power-on) 28%, transparent);
+    opacity: 0;
+    animation: vpn-wave 1.15s ease-out both;
+  }
+  .vpn-wave + .vpn-wave {
+    animation-delay: 0.32s;
+  }
+  .vpn-connecting .vpn-wave {
+    animation-iteration-count: infinite;
+  }
+}

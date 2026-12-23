@@ -42,6 +42,10 @@ const App: React.FC = () => {
   navigate = useNavigate()
   const { pathname } = useLocation()
   const page = useRoutes(routes)
+  const compact = pathname === '/home' && !!appConfig?.compactHome
+  useEffect(() => {
+    window.electron.ipcRenderer.send('compact-home', compact)
+  }, [compact])
   useSWR(
     autoCheckUpdate ? ['checkUpdate'] : undefined,
     autoCheckUpdate ? checkUpdate : (): undefined => {},
@@ -258,8 +262,8 @@ const App: React.FC = () => {
           <WindowControls />
         </div>
       )}
-      <AppSidebar />
-      {latestUpdate && <UpdateBanner latest={latestUpdate} />}
+      {!compact && <AppSidebar />}
+      {!compact && latestUpdate && <UpdateBanner latest={latestUpdate} />}
       <div className="relative z-10 main grow h-full overflow-y-auto">
         <Suspense fallback={null}>{page}</Suspense>
       </div>

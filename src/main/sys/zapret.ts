@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import { createWriteStream } from 'fs'
-import { readdir } from 'fs/promises'
+import { appendFile, readdir } from 'fs/promises'
 import path from 'path'
 import { createInterface } from 'readline'
 import { promisify } from 'util'
@@ -15,14 +15,20 @@ import { isZapretEdition, setZapretIsolation } from './zapret-isolation'
 import { stageZapretBundle } from './zapret-bundle'
 import { releaseWinDivert } from './winDivert'
 import { runProfileScan } from './zapret-scan'
+import {
+  bundledVersion,
+  profileName,
+  cachedBundle,
+  fetchBundle,
+  type Bundle
+} from './zapret-update'
 
-const release = '2.0.0'
-const runtimeDir = (): string => path.join(exeDir(), 'runtime', `flowseal-${release}`)
+const runtimeDir = (): string => path.join(exeDir(), 'runtime', `flowseal-${status.version}`)
 
-const profileName = /^general(?: \([A-Z0-9 ]+\))?\.bat$/
 const runFile = promisify(execFile)
 const status: ZapretStatus = {
   available: isZapretEdition,
+  version: bundledVersion,
   profiles: [],
   state: 'idle'
 }
@@ -35,7 +41,7 @@ let scanController: AbortController | undefined
 async function releaseDriver(): Promise<void> {
   if (!isZapretEdition || worker) return
   await releaseWinDivert(
-    [runtimeDir(), path.join(dataDir(), `flowseal-${release}`)],
+    [runtimeDir(), path.join(dataDir(), `flowseal-${bundledVersion}`)],
     path.join(dataDir(), 'zapret.log')
   )
 }
@@ -50,7 +56,72 @@ function enqueue<T>(operation: () => Promise<T>): Promise<T> {
   return result
 }
 
-const bundledDir = (): string => path.join(resourcesDir(), 'zapret', 'flowseal')
+const cache = (): string => path.join(dataDir(), 'zapret-updates')
+let installed: Bundle | undefined
+let pendingBundle: Bundle | undefined
+let fetching = false
+let trial = false
+const bundledDir = (): string =>
+  installed?.folder ?? path.join(resourcesDir(), 'zapret', 'flowseal')
+
+function logUpdate(message: unknown): void {
+  void appendFile(
+    path.join(dataDir(), 'zapret.log'),
+    `[${new Date().toISOString()}] Flowseal: ${message}\n`
+  ).catch(() => {})
+}
+
+function activatePending(): void {
+  if (worker || isScanning() || !pendingBundle) return
+  const bundle = pendingBundle
+  if (status.selected && !bundle.profiles.includes(status.selected)) {
+    logUpdate('Skipped update: selected profile missing')
+    return
+  }
+  installed = bundle
+  trial = true
+  status.version = bundle.version
+  status.pendingVersion = undefined
+  status.profiles = []
+  status.scan = undefined
+  pendingBundle = undefined
+  logUpdate('Activated ' + bundle.version)
+}
+
+export async function checkZapretUpdate(): Promise<void> {
+  if (!isZapretEdition || fetching) return
+  fetching = true
+  try {
+    if ((await getAppConfig()).zapretAutoUpdate === false) return
+    const bundle = await fetchBundle(
+      cache(),
+      pendingBundle?.version ?? status.version ?? bundledVersion
+    )
+    if (!bundle) return
+    await enqueue(async () => {
+      pendingBundle = bundle
+      status.pendingVersion = bundle.version
+      activatePending()
+    })
+  } catch (error) {
+    logUpdate(error)
+  } finally {
+    fetching = false
+  }
+}
+
+export async function initializeZapret(config: AppConfig): Promise<void> {
+  if (!isZapretEdition) return
+  status.selected = config.zapretResumeProfile || config.zapretSelectedProfile
+  try {
+    pendingBundle = await cachedBundle(cache())
+    activatePending()
+  } catch (error) {
+    logUpdate(error)
+  }
+  void checkZapretUpdate()
+  setInterval(() => void checkZapretUpdate(), 12 * 60 * 60 * 1000).unref()
+}
 
 export async function getZapretStatus(): Promise<ZapretStatus> {
   if (status.available && status.profiles.length === 0) {
@@ -66,6 +137,7 @@ export async function getZapretStatus(): Promise<ZapretStatus> {
             : a.localeCompare(b, 'en', { numeric: true })
       )
   }
+  if (status.selected && !status.profiles.includes(status.selected)) status.selected = undefined
   return { ...status }
 }
 
@@ -82,6 +154,23 @@ async function assertWindowsProxyOff(): Promise<void> {
 }
 
 async function startWorker(profile: string): Promise<void> {
+  try {
+    await launchWorker(profile)
+    trial = false
+  } catch (error) {
+    if (!trial || isScanning()) throw error
+    logUpdate('New bundle failed, retrying bundled version: ' + String(error))
+    await releaseDriver()
+    installed = undefined
+    trial = false
+    status.version = bundledVersion
+    status.profiles = []
+    status.scan = undefined
+    await launchWorker(profile)
+  }
+}
+
+async function launchWorker(profile: string): Promise<void> {
   const { available, profiles } = await getZapretStatus()
   if (!available || !profiles.includes(profile)) throw new Error('Профиль Zapret недоступен.')
   if (status.state !== 'idle') throw new Error('Zapret уже запущен или переключается.')
@@ -189,7 +278,20 @@ export function startZapret(profile: string): Promise<void> {
         )
       }
     }
-    await patchAppConfig({ zapretResumeProfile: profile })
+    status.selected = profile
+    await patchAppConfig({ zapretResumeProfile: profile, zapretSelectedProfile: profile })
+  })
+}
+
+export async function selectZapretProfile(profile: string): Promise<void> {
+  const snapshot = await getZapretStatus()
+  if (!snapshot.profiles.includes(profile)) throw new Error('Профиль Zapret недоступен.')
+  if (isScanning()) throw new Error('Дождитесь окончания проверки.')
+  if (snapshot.state === 'running') return startZapret(profile)
+  await enqueue(async () => {
+    if (status.state !== 'idle') throw new Error('Zapret переключается.')
+    await patchAppConfig({ zapretSelectedProfile: profile })
+    status.selected = profile
   })
 }
 
@@ -198,6 +300,7 @@ export function restoreZapret(profile?: string | null): Promise<void> {
   return enqueue(async () => {
     try {
       await startWorker(profile)
+      status.selected = profile
     } catch (error) {
       status.error =
         'Не удалось восстановить Zapret. ' +
@@ -214,6 +317,7 @@ export function stopZapret(reason: 'shutdown' | 'user' = 'shutdown'): Promise<vo
       if (reason === 'user') await patchAppConfig({ zapretResumeProfile: null })
     } finally {
       await releaseDriver()
+      activatePending()
     }
   })
 }
@@ -224,23 +328,19 @@ export function prepareVpnConnection(): Promise<void> {
   return enqueue(async () => {})
 }
 
-function discordApi(signal?: AbortSignal): Promise<number | null> {
+function serviceDelay(url: string, expected: number, signal?: AbortSignal): Promise<number | null> {
   return new Promise((resolve) => {
     // Keep the timeout for the whole connection, but measure only the HTTP
     // exchange after DNS, TCP and TLS setup. This is not a voice server RTT.
     let started: number | undefined
-    const request = get(
-      'https://discord.com/api/v10/gateway',
-      { agent: false, signal },
-      (response) => {
-        response.resume()
-        resolve(
-          response.statusCode === 200 && started !== undefined
-            ? Math.round(performance.now() - started)
-            : null
-        )
-      }
-    )
+    const request = get(url, { agent: false, signal }, (response) => {
+      response.resume()
+      resolve(
+        response.statusCode === expected && started !== undefined
+          ? Math.round(performance.now() - started)
+          : null
+      )
+    })
     request.once('socket', (socket) => {
       socket.once('secureConnect', () => {
         started = performance.now()
@@ -268,14 +368,17 @@ async function assertStandaloneCheck(): Promise<void> {
   await assertWindowsProxyOff()
 }
 
-async function probeDiscord(profile: string, signal?: AbortSignal): Promise<ZapretCheck> {
+async function probeServices(profile: string, signal?: AbortSignal): Promise<ZapretCheck> {
   const activeWorker = worker
   if (status.state !== 'running' || status.profile !== profile || !activeWorker) {
     throw new Error('Профиль Zapret не запущен.')
   }
-  const apiMs = await discordApi(signal)
+  const [apiMs, youtubeMs] = await Promise.all([
+    serviceDelay('https://discord.com/api/v10/gateway', 200, signal),
+    serviceDelay('https://www.youtube.com/generate_204', 204, signal)
+  ])
   if (activeWorker !== worker) throw new Error('Профиль завершился во время проверки.')
-  return { profile, apiMs }
+  return { profile, apiMs, youtubeMs }
 }
 
 export function scanZapretProfiles(): Promise<void> {
@@ -305,7 +408,7 @@ export function scanZapretProfiles(): Promise<void> {
             signal.throwIfAborted()
             await assertStandaloneCheck()
             signal.throwIfAborted()
-            const result = await probeDiscord(profile, signal)
+            const result = await probeServices(profile, signal)
             if (!signal.aborted) await assertStandaloneCheck()
             return result
           },

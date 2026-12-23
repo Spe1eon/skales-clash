@@ -51,11 +51,14 @@ try {
   await scanDialog.getByText(/Voice channel latency/).waitFor()
   await scanDialog.getByText(/Low latency does not guarantee/).waitFor()
   await scanDialog.getByText('45 ms').waitFor()
+  await scanDialog.getByText('56 ms').waitFor()
+  await scanDialog.getByText('Recommended', { exact: true }).waitFor()
+  await scanDialog.getByText('Partial', { exact: true }).waitFor()
   assert.deepEqual(
     await scanDialog
       .getByRole('radio')
       .evaluateAll((buttons) => buttons.map((button) => button.parentElement.textContent.trim())),
-    ['general (ALT)', 'general', 'general (FAIL)']
+    ['general (ALT)', 'general', 'general (ALT2)', 'general (FAIL)']
   )
   assert.equal(await scanDialog.getByText('Gateway').count(), 0)
   await scanDialog.getByRole('radio', { name: 'general (ALT)' }).check()
@@ -138,7 +141,14 @@ try {
       .first()
       .evaluate((el) => el.scrollHeight === el.clientHeight)
   )
+  await page.getByText('62 ms', {exact:true}).waitFor()
   await page.screenshot({ path: join(output, 'home.png') })
+  await page.getByRole('button', {name:'Compact mode'}).click()
+  await page.waitForFunction(() => innerWidth === 440 && innerHeight === 530)
+  await zapret.getByRole('button', {name:'Stop Zapret'}).waitFor()
+  await page.screenshot({ path: join(output, 'compact.png') })
+  await page.getByRole('button', {name:'Full mode'}).click()
+  await page.waitForFunction(() => innerWidth === 800 && innerHeight === 700)
   await page.evaluate(() => {
     location.hash = '/settings/general'
   })

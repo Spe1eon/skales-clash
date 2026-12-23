@@ -13,6 +13,7 @@ import {
   Route,
   Zap
 } from 'lucide-react'
+import { TrayZapret } from './components/sider/tray-zapret'
 import { useGroups } from './hooks/use-groups'
 import { groupIconSrc, useGroupIconCache } from './hooks/use-group-icons'
 import { useDelayResults } from './hooks/use-delay-results'
@@ -393,6 +394,7 @@ const TrayMenuApp: React.FC = () => {
         </div>
       </div>
 
+      <TrayZapret />
       <div className="min-h-0 flex-1 overflow-y-auto px-2">
         {groups.length === 0 ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">

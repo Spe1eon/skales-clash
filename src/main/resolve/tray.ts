@@ -1,4 +1,10 @@
-import { prepareVpnConnection } from '../sys/zapret'
+import {
+  prepareVpnConnection,
+  getZapretStatus,
+  startZapret,
+  stopZapret,
+  selectZapretProfile
+} from '../sys/zapret'
 import {
   changeCurrentProfile,
   getAppConfig,
@@ -28,6 +34,7 @@ import {
   setCustomTrayWindow,
   setNotQuitDialog,
   setTray,
+  showError,
   tray
 } from '../windowState'
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, screen, Tray } from 'electron'
@@ -275,6 +282,40 @@ async function onTrayClick(button: TrayButton): Promise<void> {
   }
 }
 
+async function zapretMenu(): Promise<Electron.MenuItemConstructorOptions[]> {
+  const state = await getZapretStatus().catch(() => undefined)
+  if (!state?.available) return []
+  const active = state.state === 'running'
+  const selected = (active && state.profile) || state.selected || state.profiles[0]
+  const busy =
+    state.scan?.state === 'running' ||
+    state.scan?.state === 'restoring' ||
+    state.state === 'starting' ||
+    state.state === 'stopping'
+  const run = (action: Promise<void>): void => {
+    void action.catch((err) => showError('Zapret', String(err)))
+  }
+  return [
+    {
+      type: 'normal',
+      label: t(busy ? 'tray.zapretBusy' : active ? 'tray.zapretStop' : 'tray.zapretStart'),
+      enabled: !busy && !!selected,
+      click: () => run(active ? stopZapret('user') : startZapret(selected))
+    },
+    {
+      type: 'submenu',
+      label: t('tray.zapretProfile'),
+      enabled: !busy,
+      submenu: state.profiles.map((profile) => ({
+        type: 'radio' as const,
+        label: profile.replace(/\.bat$/, ''),
+        checked: profile === selected,
+        click: () => run(selectZapretProfile(profile))
+      }))
+    }
+  ]
+}
+
 export const buildContextMenu = async (): Promise<Menu> => {
   const { mode, tun } = await getControledMihomoConfig()
   const {
@@ -370,6 +411,7 @@ export const buildContextMenu = async (): Promise<Menu> => {
       accelerator: mainSwitchMode === 'tun' ? triggerTunShortcut : triggerSysProxyShortcut,
       click: (): Promise<void> => toggleConnection()
     },
+    ...(await zapretMenu()),
     { type: 'separator' },
     ...(globalModeAllowed
       ? [

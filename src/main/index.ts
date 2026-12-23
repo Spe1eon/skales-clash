@@ -19,7 +19,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'fs'
 import { exeDir, isPortable, taskDir } from './utils/dirs'
 import { declineElevation, ELEVATION_DECLINED_ARG } from './utils/elevation'
 import { t } from './utils/i18n'
-import { restoreZapret, stopZapret } from './sys/zapret'
+import { initializeZapret, restoreZapret, stopZapret } from './sys/zapret'
 import { isZapretEdition } from './sys/zapret-isolation'
 import {
   cancelLightweightMode,
@@ -259,6 +259,7 @@ app.whenReady().then(async () => {
     return
   }
   const { disableTray = false } = appConfig
+  await initializeZapret(appConfig)
   registerIpcMainHandlers()
   if (!(await prepareService())) {
     app.exit()

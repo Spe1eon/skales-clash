@@ -1,3 +1,5 @@
+import '@renderer/assets/home.css'
+import { ServerDelay } from '@renderer/components/sider/server-delay'
 import { toast } from 'sonner'
 import BasePage from '@renderer/components/base/base-page'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
@@ -16,6 +18,8 @@ import dayjs from 'dayjs'
 import { ZapretCard } from '@renderer/components/sider/zapret-card'
 import {
   InfinityIcon,
+  Minimize2,
+  Maximize2,
   Shield,
   PlusCircle,
   ChevronRight,
@@ -205,6 +209,9 @@ const Home: React.FC = () => {
       : t('pages.home.subscriptionExpiring', { count: daysRemaining })
 
   const firstGroup = groups?.[0]
+  const compact = !!appConfig?.compactHome
+  const sizeLabel = t(compact ? 'zapret.expand' : 'zapret.compact')
+  const connecting = loading && loadingDirection === 'connecting'
   const supportUrl = currentProfile?.supportUrl
   const supportLinkInfo = useMemo(() => {
     if (!supportUrl) return null
@@ -242,9 +249,28 @@ const Home: React.FC = () => {
   }
 
   return (
-    <BasePage>
+    <BasePage
+      header={
+        <button
+          type="button"
+          className="app-nodrag grid size-8 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+          title={sizeLabel}
+          aria-label={sizeLabel}
+          aria-pressed={compact}
+          onClick={() => patchAppConfig({ compactHome: !compact })}
+        >
+          {compact ? <Maximize2 className="size-4" /> : <Minimize2 className="size-4" />}
+        </button>
+      }
+    >
       <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col gap-3 px-4 py-2">
-        <div className="my-auto flex flex-col gap-[clamp(16px,calc(12vh-56px),36px)]">
+        <div
+          className={
+            compact
+              ? 'my-auto flex flex-col gap-4'
+              : 'my-auto flex flex-col gap-[clamp(16px,calc(12vh-56px),36px)]'
+          }
+        >
           {!hasProfiles ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-stroke bg-card p-6 text-center">
               <Shield className="size-8 text-muted-foreground" />
@@ -281,16 +307,22 @@ const Home: React.FC = () => {
                   disabled={isDisabled}
                   onClick={() => (coreProblem ? reopenCoreError() : onValueChange(!isSelected))}
                   data-guide="home-power-toggle"
-                  className="relative group transition-transform active:scale-95 cursor-pointer"
+                  className={`relative group transition-transform active:scale-95 cursor-pointer ${connecting ? 'vpn-connecting' : ''}`}
                 >
+                  {(connecting || isSelected) && (
+                    <>
+                      <span className="vpn-wave" aria-hidden="true" />
+                      <span className="vpn-wave" aria-hidden="true" />
+                    </>
+                  )}
                   <div
-                    className={`size-[clamp(96px,calc(32vh-96px),128px)] rounded-full flex items-center justify-center transition-all duration-300 bg-radial-[at_30%_45%] bg-map-surface border-2 ${
+                    className={`${compact ? 'size-20' : 'size-[clamp(96px,calc(32vh-96px),128px)]'} rounded-full flex items-center justify-center transition-all duration-300 bg-radial-[at_30%_45%] bg-map-surface border-2 ${
                       isSelected
                         ? 'from-gradient-start-power-on/60 to-gradient-end-power-on/60 border-stroke-power-on'
                         : 'from-gradient-start-power-off/50 to-gradient-end-power-off/50 border-stroke-power-off'
                     }`}
                   >
-                    <div className="relative size-16">
+                    <div className={compact ? 'relative size-16 scale-75' : 'relative size-16'}>
                       {/* Even a transparent spinning SVG keeps Chromium compositing the window. */}
                       {loading && (
                         <Spinner className="absolute inset-0 m-auto size-16 text-[#FAFAFA]" />
@@ -331,9 +363,10 @@ const Home: React.FC = () => {
                     type="button"
                     data-guide="home-group-selector"
                     onClick={() => navigate('/proxies', { state: { fromHome: true } })}
-                    className="relative flex h-10 w-full cursor-pointer items-center justify-center bg-accent/35 px-10 text-sm font-semibold transition-colors hover:bg-accent"
+                    className="relative flex h-10 w-full cursor-pointer items-center justify-center gap-3 bg-accent/35 px-10 text-sm font-semibold transition-colors hover:bg-accent"
                   >
                     <span className="truncate">{firstGroup.now || firstGroup.name}</span>
+                    <ServerDelay group={firstGroup} profile={profileConfig?.current} />
                     <ChevronRight className="absolute right-4 size-4 text-muted-foreground" />
                   </button>
                 )}
@@ -372,7 +405,7 @@ const Home: React.FC = () => {
                           </span>
                         </div>
                       </div>
-                      {showConnectedTimer && <TrafficTotals />}
+                      {!compact && showConnectedTimer && <TrafficTotals />}
                       {currentProfile.type === 'remote' && (
                         <button
                           aria-label={t('common.update')}
@@ -384,7 +417,7 @@ const Home: React.FC = () => {
                         </button>
                       )}
                     </div>
-                    {currentProfile.announce && (
+                    {!compact && currentProfile.announce && (
                       <div
                         data-guide="home-profile-announce"
                         className="text-sm font-medium text-center mt-2 whitespace-pre-line"
@@ -424,6 +457,7 @@ const Home: React.FC = () => {
                     )}
                   </div>
                 ) : (
+                  !compact &&
                   subscription && (
                     <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center p-1">
                       <div className="flex flex-col items-center py-2 px-1">

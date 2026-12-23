@@ -52,6 +52,9 @@ interface AppConfig {
   animateBackground?: boolean
   customTheme?: string
   autoCheckUpdate: boolean
+  compactHome?: boolean
+  zapretAutoUpdate?: boolean
+  zapretSelectedProfile?: string
   zapretResumeProfile?: string | null
   silentStart: boolean
   autoCloseConnection: boolean

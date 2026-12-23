@@ -273,10 +273,37 @@ async function buildWindow(appConfig?: AppConfig): Promise<BrowserWindow> {
   // window, which defeats silent start: the state is restored and tracked from the first show
   setMainWindow(win)
   let windowStateRestored = false
+  let previous: { bounds: Electron.Rectangle; maximized: boolean } | undefined
+  const compactHome = (event: Electron.IpcMainEvent, compact: boolean): void => {
+    if (
+      event.sender !== win.webContents ||
+      event.senderFrame !== event.sender.mainFrame ||
+      !!previous === compact
+    )
+      return
+    if (compact) {
+      previous = { bounds: win.getNormalBounds(), maximized: win.isMaximized() }
+      if (windowStateRestored) {
+        mainWindowState.saveState(win)
+        mainWindowState.unmanage()
+      }
+      if (previous.maximized) win.unmaximize()
+      win.setMinimumSize(420, 470)
+      win.setContentSize(440, 530)
+    } else if (previous) {
+      win.setMinimumSize(800, 600)
+      win.setBounds(previous.bounds)
+      if (windowStateRestored) mainWindowState.manage(win)
+      if (previous.maximized) win.maximize()
+      previous = undefined
+    }
+  }
+  ipcMain.on('compact-home', compactHome)
+  win.once('closed', () => ipcMain.off('compact-home', compactHome))
   restoreMainWindowState = (): void => {
     restoreMainWindowState = null
     windowStateRestored = true
-    mainWindowState.manage(win)
+    if (!previous) mainWindowState.manage(win)
   }
   if (process.platform === 'darwin' && !useWindowFrame) {
     win.setWindowButtonVisibility(false)
@@ -337,7 +364,7 @@ async function buildWindow(appConfig?: AppConfig): Promise<BrowserWindow> {
   // saveState writes the file synchronously, and move fires continuously while dragging
   const saveWindowState = debounce((): void => {
     // Until the first show the file still holds the state to restore, maximized or not
-    if (!windowStateRestored) return
+    if (!windowStateRestored || previous) return
     if (mainWindow === win && !win.isDestroyed()) mainWindowState.saveState(win)
   }, 500)
 

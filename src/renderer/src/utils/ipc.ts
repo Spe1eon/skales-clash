@@ -48,6 +48,10 @@ export async function getZapretStatus(): Promise<ZapretStatus> {
   return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('getZapretStatus'))
 }
 
+export async function selectZapretProfile(profile: string): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('selectZapretProfile', profile))
+}
+
 export async function startZapret(profile: string): Promise<void> {
   return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('startZapret', profile))
 }

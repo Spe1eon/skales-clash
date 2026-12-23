@@ -17,6 +17,10 @@ const enUS: LocaleTranslations = {
   tray: {
     userCancelled: 'User cancelled operation',
     coreStartError: "The core couldn't start",
+    zapretStart: 'Start Zapret',
+    zapretStop: 'Stop Zapret',
+    zapretBusy: 'Zapret is busy…',
+    zapretProfile: 'Zapret profile',
     showWindow: 'Show window',
     enable: 'Connect',
     disable: 'Disconnect',
@@ -148,6 +152,10 @@ const ruRU: LocaleTranslations = {
   tray: {
     userCancelled: 'Операция отменена пользователем',
     coreStartError: 'Не удалось запустить ядро',
+    zapretStart: 'Включить Zapret',
+    zapretStop: 'Выключить Zapret',
+    zapretBusy: 'Zapret занят…',
+    zapretProfile: 'Профиль Zapret',
     showWindow: 'Показать окно',
     enable: 'Подключиться',
     disable: 'Отключиться',

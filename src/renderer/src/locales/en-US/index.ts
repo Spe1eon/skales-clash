@@ -41,8 +41,11 @@ export default {
     stopping: 'Stopping…',
     scanning: 'Scanning profiles',
     checkProfiles: 'Check profiles',
-    scanDescription: 'Measures Discord API response time after connecting. Voice channel latency may differ.',
-    scanHint: 'Low latency does not guarantee a reliable connection. If a profile fails, try another one. Changing the profile restarts Zapret if it is running.',
+    scanDescription: 'Measures Discord API and YouTube response times. Voice channel latency may differ. The fastest profile reaching both services is recommended.',
+    scanHint: 'Low latency does not guarantee a reliable connection. If a profile fails, try another one.',
+    compact: 'Compact mode',
+    expand: 'Full mode',
+    autoUpdate: 'Automatically update Zapret',
     disconnectToScan: 'Disconnect the VPN to check profiles.',
     cancelScan: 'Stop scan',
     rescan: 'Check again'

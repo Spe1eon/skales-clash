@@ -1,5 +1,8 @@
 export interface ZapretStatus {
   available: boolean
+  version?: string
+  pendingVersion?: string
+  selected?: string
   profiles: string[]
   profile?: string
   state: 'idle' | 'starting' | 'running' | 'stopping'
@@ -10,6 +13,7 @@ export interface ZapretStatus {
 export interface ZapretCheck {
   profile: string
   apiMs: number | null
+  youtubeMs: number | null
   error?: string
 }
 

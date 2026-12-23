@@ -4,6 +4,7 @@ import {
   cancelZapretScan,
   getZapretStatus,
   scanZapretProfiles,
+  selectZapretProfile,
   startZapret,
   stopZapret
 } from '@renderer/utils/ipc'
@@ -18,8 +19,8 @@ import {
   DialogHeader,
   DialogTitle
 } from '@renderer/components/ui/dialog'
-import { Power } from 'lucide-react'
-import { useState } from 'react'
+import { Activity, Power } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import useSWR from 'swr'
@@ -85,6 +86,23 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
   const [selected, setSelected] = useState(() => localStorage.getItem(profileKey))
   const [busy, setBusy] = useState(false)
 
+  // Older versions saved the profile only in this window. Share it with the tray.
+  useEffect(() => {
+    if (
+      zapret?.available &&
+      !zapret.selected &&
+      zapret.state === 'idle' &&
+      selected &&
+      zapret.profiles.includes(selected) &&
+      !zapret.scan &&
+      !busy
+    ) {
+      void selectZapretProfile(selected)
+        .then(() => mutate())
+        .catch(() => {})
+    }
+  }, [zapret, selected, busy, mutate])
+
   if (!zapret?.available)
     return error ? (
       <p role="alert" className="text-sm text-destructive">
@@ -99,6 +117,7 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
   const runningProfile = enabled ? zapret.profile : undefined
   const profile =
     runningProfile ??
+    zapret.selected ??
     (selected && zapret.profiles.includes(selected) ? selected : zapret.profiles[0])
   const pending = busy || scanning || zapret.state === 'starting' || zapret.state === 'stopping'
   const change = async (action: () => Promise<void>): Promise<void> => {
@@ -114,16 +133,11 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
   }
 
   const chooseProfile = (name: string): void => {
-    const save = (): void => {
+    void change(async () => {
+      await selectZapretProfile(name)
       setSelected(name)
       localStorage.setItem(profileKey, name)
-    }
-    if (active)
-      void change(async () => {
-        await startZapret(name)
-        save()
-      })
-    else save()
+    })
   }
 
   return (
@@ -134,10 +148,7 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold">Zapret</h2>
-          <p
-            className="flex items-center gap-1.5 text-xs text-muted-foreground"
-            role="status"
-          >
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
             <span
               aria-hidden="true"
               className={
@@ -167,13 +178,15 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
         <Button
           size="sm"
           variant="ghost"
+          aria-label={t('zapret.checkProfiles')}
+          title={t('zapret.checkProfiles')}
           disabled={!zapret.profiles.length}
           onClick={() => {
             setDialogOpen(true)
             if (!pending && !vpnActive && !scan) void change(scanZapretProfiles)
           }}
         >
-          {t('zapret.checkProfiles')}
+          {appConfig?.compactHome ? <Activity /> : t('zapret.checkProfiles')}
         </Button>
       </div>
       <label className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -198,7 +211,7 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
         </p>
       )}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[620px]">
           <DialogHeader>
             <DialogTitle>{t('zapret.checkProfiles')}</DialogTitle>
             <DialogDescription>

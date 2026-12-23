@@ -47,6 +47,7 @@ const responses = {
   isProfileEdited: false,
   needsFirstRunAdmin: false,
   windowIsMaximized: false,
+  mihomoProxyDelay: { delay: 62 },
   setLanguage: null,
   setNativeTheme: null,
   applyTheme: null,
@@ -84,6 +85,10 @@ const zapret = {
   profiles: ['general.bat', 'general (ALT).bat']
 }
 ipcMain.handle('getZapretStatus', () => zapret)
+ipcMain.handle('selectZapretProfile', (_, profile) => {
+  zapret.selected = profile
+  if (zapret.state === 'running') zapret.profile = profile
+})
 ipcMain.handle('startZapret', (_, profile) => {
   zapret.profile = profile
   zapret.state = 'running'
@@ -94,16 +99,20 @@ ipcMain.handle('stopZapret', () => {
 ipcMain.handle('scanZapretProfiles', () => {
   zapret.scan = {
     state: 'done',
-    total: 3,
+    total: 4,
     results: [
-      { profile: 'general.bat', apiMs: 180 },
-      { profile: 'general (FAIL).bat', apiMs: null },
-      { profile: 'general (ALT).bat', apiMs: 45 }
+      { profile: 'general.bat', apiMs: 180, youtubeMs: 89 },
+      { profile: 'general (FAIL).bat', apiMs: null, youtubeMs: null },
+      { profile: 'general (ALT2).bat', apiMs: 120, youtubeMs: null },
+      { profile: 'general (ALT).bat', apiMs: 45, youtubeMs: 56 }
     ]
   }
 })
 ipcMain.handle('readSubscriptionClipboard', () => 'https://example.test/subscription')
 let win
+ipcMain.on('compact-home', (_event, compact) => {
+  win.setContentSize(...(compact ? [440,530] : [800,700]))
+})
 globalThis.closedIds = []
 ipcMain.handle('mihomoCloseConnection', (_, id) => {
   globalThis.closedIds.push(id)

@@ -45,7 +45,10 @@ it('resumes the last successful profile after exit and forgets it on explicit st
   await expect(startZapret('missing.bat')).rejects.toThrow()
   await stopZapret()
   expect(patchAppConfig).toHaveBeenCalledTimes(2)
-  expect(patchAppConfig).toHaveBeenLastCalledWith({ zapretResumeProfile: alt })
+  expect(patchAppConfig).toHaveBeenLastCalledWith({
+    zapretResumeProfile: alt,
+    zapretSelectedProfile: alt
+  })
   await restoreZapret(alt)
   expect(await getZapretStatus()).toMatchObject({ state: 'running', profile: alt })
   await stopZapret('user')

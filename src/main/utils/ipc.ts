@@ -119,9 +119,11 @@ import { setLanguage, t } from './i18n'
 import { updateApplicationMenu } from '../resolve/menu'
 import {
   cancelZapretScan,
+  checkZapretUpdate,
   getZapretStatus,
   prepareVpnConnection,
   scanZapretProfiles,
+  selectZapretProfile,
   startZapret,
   stopZapret
 } from '../sys/zapret'
@@ -161,8 +163,14 @@ export function registerIpcMainHandlers(): void {
     return clipboard.readText()
   })
   ipcMain.handle('getZapretStatus', ipcErrorWrapper(getZapretStatus))
+  ipcMain.handle('selectZapretProfile', (_event, profile: string) =>
+    ipcErrorWrapper(selectZapretProfile)(profile)
+  )
   ipcMain.handle('startZapret', (_event, profile: string) => ipcErrorWrapper(startZapret)(profile))
-  ipcMain.handle('stopZapret', ipcErrorWrapper(() => stopZapret('user')))
+  ipcMain.handle(
+    'stopZapret',
+    ipcErrorWrapper(() => stopZapret('user'))
+  )
   ipcMain.handle('prepareVpnConnection', ipcErrorWrapper(prepareVpnConnection))
   ipcMain.handle('scanZapretProfiles', ipcErrorWrapper(scanZapretProfiles))
   ipcMain.handle('cancelZapretScan', ipcErrorWrapper(cancelZapretScan))
@@ -211,6 +219,7 @@ export function registerIpcMainHandlers(): void {
   ipcMain.handle('patchAppConfig', (_e, config) =>
     ipcErrorWrapper(async (patch: Partial<AppConfig>) => {
       await patchAppConfig(patch)
+      if (patch.zapretAutoUpdate) void checkZapretUpdate()
       if (patch.palette) safeSend(customTrayWindow, 'appConfigUpdated')
     })(config)
   )
