@@ -148,8 +148,8 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
               aria-hidden="true"
               className={
                 enabled
-                  ? 'size-2 shrink-0 rounded-full bg-stroke-power-on'
-                  : 'size-2 shrink-0 rounded-full bg-muted-foreground/60'
+                  ? 'size-2 shrink-0 rounded-full bg-success'
+                  : 'size-2 shrink-0 rounded-full bg-muted-foreground'
               }
             />
             {t(`zapret.${scanning ? 'scanning' : zapret.state}`)}
