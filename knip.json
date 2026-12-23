@@ -3,6 +3,7 @@
     "src/renderer/src/{main,traymenu}.tsx",
     "scripts/*.mjs",
     "tests/electron/*.mjs",
+    "tests/portable-parent.ts",
     "tests/electron/*.cjs"
   ],
   "project": ["src/**/*.{ts,tsx,css}", "scripts/*.mjs", "tests/**/*.{ts,cjs,mjs}"],

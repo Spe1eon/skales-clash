@@ -1,13 +1,11 @@
 import axios from 'axios'
-import { spawn } from 'node:child_process'
-import { createWriteStream, existsSync } from 'node:fs'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createWriteStream } from 'node:fs'
+import { appendFile, mkdtemp, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
-import { setTimeout as delay } from 'node:timers/promises'
-import installer from './install-portable.ps1?raw'
+import { preparePortableUpdate } from './portableHelper'
 import { portableRelease } from './portableRelease'
-import { exeDir, isPortable } from '../utils/appPaths'
+import { dataDir, exeDir, isPortable } from '../utils/appPaths'
 import { mainWindow, setNotQuitDialog } from '../windowState'
 import { app } from 'electron'
 
@@ -32,54 +30,6 @@ export function cancelPortableUpdate(): void {
 function status(progress: number, downloading = true, error?: string): void {
   mainWindow?.webContents.send('update-status', { downloading, progress, error })
   mainWindow?.setProgressBar(downloading ? progress / 100 : -1)
-}
-
-async function prepare(
-  stage: string,
-  version: string,
-  sha256: string,
-  signal: AbortSignal
-): Promise<void> {
-  const child = spawn(
-    path.join(process.env.SystemRoot!, 'System32/WindowsPowerShell/v1.0/powershell.exe'),
-    ['-NoProfile', '-NonInteractive', '-Command', installer],
-    {
-      cwd: exeDir(),
-      detached: true,
-      windowsHide: true,
-      stdio: 'ignore',
-      env: {
-        ...process.env,
-        SKALES_PARENT: String(process.pid),
-        SKALES_STAGE: stage,
-        SKALES_VERSION: version,
-        SKALES_SHA256: sha256
-      }
-    }
-  )
-  let failure: Error | undefined
-  child.once('error', (err) => {
-    failure = err
-  })
-  const deadline = Date.now() + 180000
-  try {
-    for (;;) {
-      signal.throwIfAborted()
-      if (failure) throw failure
-      if (child.exitCode !== null || child.signalCode !== null || Date.now() > deadline) {
-        const reason = await readFile(path.join(stage, 'error'), 'utf8').catch(() => '')
-        throw new Error(reason || 'Не удалось подготовить обновление Windows')
-      }
-      if (existsSync(path.join(stage, 'ready'))) break
-      await delay(200)
-    }
-    signal.throwIfAborted()
-    await writeFile(path.join(stage, 'commit'), 'install')
-    child.unref()
-  } catch (error) {
-    if (child.pid && child.exitCode === null) child.kill()
-    throw error
-  }
 }
 
 export async function installPortableUpdate(version: string): Promise<void> {
@@ -112,12 +62,17 @@ export async function installPortableUpdate(version: string): Promise<void> {
     await pipeline(response.data, output, { signal })
     if (output.bytesWritten !== size) throw new Error('Неполная загрузка архива')
     status(100)
-    await prepare(stage, version, sha256, signal)
+    await preparePortableUpdate(stage, version, sha256, signal)
   } catch (error) {
     if (stage) await rm(stage, { recursive: true, force: true, maxRetries: 5 }).catch(() => {})
     active = undefined
     if (signal.aborted) return status(0, false)
-    status(0, false, error instanceof Error ? error.message : String(error))
+    const reason = error instanceof Error ? error.message : String(error)
+    await appendFile(
+      path.join(dataDir(), 'update.log'),
+      `[${new Date().toISOString()}] ${app.getVersion()} -> ${version}: ${reason}\n`
+    ).catch(() => {})
+    status(0, false, reason)
     throw error
   }
   status(100, false)

@@ -11,6 +11,7 @@ python scripts/stage-flowseal-zapret.py ../flowseal-zapret-2.0.0
 go -C native/zapret-supervisor build -trimpath -o ../../extra/zapret/skales-zapret-supervisor.exe .
 bun install --frozen-lockfile
 bun run build:app
+./native/portable-updater/build.ps1
 bun x --no-install electron-builder --dir --win --x64 --publish never --config electron-builder.zapret.yml
 ```
 

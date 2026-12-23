@@ -73,6 +73,12 @@ jobs:
             echo "::error::$error"
             exit 1
           fi
+      - name: Build Windows updater
+        shell: pwsh
+        run: |
+          ./native/portable-updater/build.ps1
+          bun build tests/portable-parent.ts --target=node --outfile=test-parent.cjs --format=cjs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Build Windows executable
         shell: bash
         run: |
@@ -91,7 +97,7 @@ jobs:
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable version' }
           $portable = '../skales-clash-portable/win-unpacked'
-          foreach ($file in 'Skales Clash.exe', 'resources/zapret/skales-zapret-supervisor.exe', 'resources/zapret/flowseal/general.bat') {
+          foreach ($file in 'Skales Clash.exe', 'resources/SkalesUpdater.exe', 'resources/zapret/skales-zapret-supervisor.exe', 'resources/zapret/flowseal/general.bat') {
             if (!(Test-Path "$portable/$file")) { throw "Missing $file" }
           }
           $product = (Get-Item "$portable/Skales Clash.exe").VersionInfo.ProductVersion
