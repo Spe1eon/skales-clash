@@ -840,6 +840,8 @@ export default {
     whatsNew: "What's new",
     details: 'Details',
     hide: 'Hide',
+    portableHint:
+      'Skales Clash will restart and briefly disconnect. Your settings and subscriptions will be preserved.',
     restartHint: 'Skales Clash will restart and the connection will drop for a moment',
     openOnGitHub: 'Open on GitHub',
     retry: 'Retry',

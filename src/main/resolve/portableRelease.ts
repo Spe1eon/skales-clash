@@ -3,7 +3,7 @@ interface Release {
   draft: boolean
   prerelease: boolean
   body?: string
-  assets: { name: string; state: string }[]
+  assets: { name: string; state: string; digest?: string; size?: number }[]
 }
 
 function parts(version: string): number[] | undefined {
@@ -16,22 +16,28 @@ function newer(a: number[], b: number[]): boolean {
 }
 
 // The original 1.7.5-zapret builds predate Skales 1.0.0 and are never stable upgrades.
-export function portableRelease(releases: Release[], installed: string): AppVersion | undefined {
+type PortableVersion = AppVersion & { sha256?: string; size?: number }
+export function portableRelease(
+  releases: Release[],
+  installed: string
+): PortableVersion | undefined {
   const current = parts(installed)
   if (!current || !Array.isArray(releases)) throw new Error('Invalid portable release metadata')
   let best: number[] | undefined
-  let latest: AppVersion | undefined
+  let latest: PortableVersion | undefined
   for (const release of releases) {
     if (release.draft || release.prerelease || !release.tag_name?.startsWith('v')) continue
     const version = release.tag_name.slice(1)
     const numbers = parts(version)
     if (!numbers || (best && !newer(numbers, best))) continue
     const file = `Skales-Clash-${version}-win-x64.zip`
-    if (!release.assets?.some((asset) => asset.name === file && asset.state === 'uploaded'))
-      continue
+    const asset = release.assets?.find((a) => a.name === file && a.state === 'uploaded')
+    if (!asset) continue
     best = numbers
     latest = {
       version,
+      sha256: /^sha256:([a-f0-9]{64})$/i.exec(asset.digest ?? '')?.[1],
+      size: Number.isSafeInteger(asset.size) && asset.size! > 0 ? asset.size : undefined,
       changelog: release.body ?? '',
       portableUrl: `https://github.com/Spe1eon/skales-clash/releases/download/v${version}/${file}`
     }

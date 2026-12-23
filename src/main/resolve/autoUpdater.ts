@@ -16,20 +16,12 @@ import { getAppConfig } from '../config/app'
 import { installAppUpdate } from '../service/api'
 import { ElevationCancelledError, startElevated } from '../utils/elevation'
 import { isZapretEdition } from '../sys/zapret-isolation'
-import { portableRelease } from './portableRelease'
+import { cancelPortableUpdate, checkPortableUpdate, installPortableUpdate } from './portableInstall'
 
 let downloadCancelToken: CancelTokenSource | null = null
 
 export async function checkUpdate(): Promise<AppVersion | undefined> {
-  const installed = app.getVersion()
-  if (isZapretEdition) {
-    const { data } = await axios.get('https://api.github.com/repos/Spe1eon/skales-clash/releases', {
-      params: { per_page: 30 },
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'skales-clash' },
-      timeout: 15000
-    })
-    return portableRelease(data, installed)
-  }
+  if (isZapretEdition) return checkPortableUpdate()
   const { 'mixed-port': mixedPort = 0 } = (await getRuntimeConfig()) ?? {}
   const url = 'https://github.com/Spe1eon/skales-clash/releases/latest/download/latest.yml'
   const res = await axios.get(url, {
@@ -62,6 +54,7 @@ export function isNewerVersion(version: string, than: string): boolean {
 }
 
 export async function downloadAndInstallUpdate(version: string): Promise<void> {
+  if (isZapretEdition) return installPortableUpdate(version)
   const { 'mixed-port': mixedPort = 0 } = (await getRuntimeConfig()) ?? {}
   const releaseTag = version
   const baseUrl = `https://github.com/Spe1eon/skales-clash/releases/download/${releaseTag}/`
@@ -220,6 +213,7 @@ export async function downloadAndInstallUpdate(version: string): Promise<void> {
 }
 
 export async function cancelUpdate(): Promise<void> {
+  if (isZapretEdition) return cancelPortableUpdate()
   if (downloadCancelToken) {
     downloadCancelToken.cancel(t('error.userCancelledDownload'))
     downloadCancelToken = null

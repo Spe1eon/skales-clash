@@ -15,8 +15,8 @@ import { createElevateTaskSync, elevateTaskRunsThisAppSync, syncTaskLauncherSync
 import { syncAutoRun } from './sys/autoRun'
 import { prepareService } from './service/setup'
 import { initProfileUpdater } from './core/profileUpdater'
-import { existsSync, writeFileSync } from 'fs'
-import { isPortable, taskDir } from './utils/dirs'
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'fs'
+import { exeDir, isPortable, taskDir } from './utils/dirs'
 import { declineElevation, ELEVATION_DECLINED_ARG } from './utils/elevation'
 import { t } from './utils/i18n'
 import { stopZapret } from './sys/zapret'
@@ -223,6 +223,17 @@ powerMonitor.on('shutdown', async () => {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(async () => {
+  if (isZapretEdition && isPortable()) {
+    const report = path.join(exeDir(), 'skales-update-error.txt')
+    if (existsSync(report)) {
+      try {
+        dialog.showErrorBox('Не удалось установить обновление', readFileSync(report, 'utf8'))
+        unlinkSync(report)
+      } catch {
+        // A locked report must not prevent startup.
+      }
+    }
+  }
   // Set app user model id for windows
   electronApp.setAppUserModelId('skales-clash.app')
   try {

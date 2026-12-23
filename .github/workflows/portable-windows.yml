@@ -107,6 +107,11 @@ jobs:
           "RELEASE_TITLE=Skales Clash $version · Windows x64" >> $env:GITHUB_ENV
           Copy-Item build/zapret-portable/RELEASE.ru.md release-notes.md
           Add-Content release-notes.md "`nSHA-256 архива: $hash"
+      - name: Verify portable update and rollback
+        shell: pwsh
+        run: |
+          try { ./tests/portable-install.ps1 }
+          catch { Write-Host "::error::$($_.Exception.Message) $($_.ScriptStackTrace)"; exit 1 }
       - name: Publish Windows release
         shell: bash
         run: |

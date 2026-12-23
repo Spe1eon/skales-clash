@@ -27,3 +27,8 @@ WinDivert загружает драйвер при запуске. Совмес�
 Flowseal: https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0
 Исходник WinDivert: https://github.com/basil00/WinDivert
 Лицензии поставки: resources\zapret\flowseal\LICENSE.txt
+
+Обновление с версии 1.0.1
+Нажмите «Обновить» в уведомлении о новой версии. Приложение проверит архив
+и перезапустится с сохранением подписок и настроек. Для ручной проверки
+откройте «Настройки → О программе → Проверить обновления».

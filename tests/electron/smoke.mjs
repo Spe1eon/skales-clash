@@ -181,6 +181,21 @@ try {
     'https://github.com/Spe1eon/skales-clash/releases/download/v1.0.1/Skales-Clash-1.0.1-win-x64.zip'
   )
   await page.keyboard.press('Escape')
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.handle('downloadAndInstallUpdate', (event, version) => {
+      event.sender.send('update-status', { downloading: true, progress: 35 })
+      globalThis.requestedVersion = version
+    })
+    ipcMain.handle('cancelUpdate', (event) => {
+      event.sender.send('update-status', { downloading: false, progress: 0 })
+    })
+  })
+  await page.getByRole('button', { name: 'Download ZIP' }).waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: 'Update', exact: true }).click()
+  await page.getByText(/35%/).first().waitFor()
+  assert.equal(await app.evaluate(() => globalThis.requestedVersion), '1.0.1')
+  await page.getByRole('button', { name: 'Cancel download' }).click()
+  await page.getByRole('button', { name: 'Update', exact: true }).waitFor()
   // The main Zapret action must not depend on a VPN subscription or global mode.
   await app.evaluate(({ ipcMain }) => {
     ipcMain.removeHandler('getProfileConfig')

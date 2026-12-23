@@ -278,9 +278,12 @@ export function registerIpcMainHandlers(): void {
   ipcMain.handle('getEffectivePorts', ipcErrorWrapper(getEffectivePorts))
   ipcMain.handle('getEffectiveLogLevel', ipcErrorWrapper(getEffectiveLogLevel))
   ipcMain.handle('getEffectiveGeo', ipcErrorWrapper(getEffectiveGeo))
-  ipcMain.handle('downloadAndInstallUpdate', (_e, version) =>
-    ipcErrorWrapper(downloadAndInstallUpdate)(version)
-  )
+  ipcMain.handle('downloadAndInstallUpdate', (event, version) => {
+    if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame) {
+      throw new Error('Invalid update request')
+    }
+    return ipcErrorWrapper(downloadAndInstallUpdate)(version)
+  })
   ipcMain.handle('checkUpdate', ipcErrorWrapper(checkUpdate))
   ipcMain.handle('cancelUpdate', ipcErrorWrapper(cancelUpdate))
   ipcMain.handle('getVersion', () => app.getVersion())

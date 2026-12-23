@@ -28,6 +28,16 @@ describe('Windows portable updates', () => {
         'https://github.com/Spe1eon/skales-clash/releases/download/v1.0.10/Skales-Clash-1.0.10-win-x64.zip'
     })
   })
+  it('only accepts a matching GitHub SHA-256 digest and positive archive size', () => {
+    const next = release('1.0.2')
+    const asset = next.assets[0]
+    const sha256 = 'a'.repeat(64)
+    const find = (digest: string, size: number) =>
+      portableRelease([{ ...next, assets: [{ ...asset, digest, size }] }], '1.0.1')
+    expect(find('sha256:' + sha256, 200)).toMatchObject({ sha256, size: 200 })
+    expect(find('sha256:abc', 0)?.sha256).toBeUndefined()
+    expect(find('md5:' + sha256, -1)?.size).toBeUndefined()
+  })
   it('ignores drafts, previews, incomplete uploads and downgrades', () => {
     expect(
       portableRelease(

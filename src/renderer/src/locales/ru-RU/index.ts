@@ -854,6 +854,8 @@ export default {
     whatsNew: 'Что нового',
     details: 'Подробнее',
     hide: 'Скрыть',
+    portableHint:
+      'Skales Clash перезапустится. Настройки и подписки сохранятся, соединение ненадолго прервётся.',
     restartHint: 'Skales Clash перезапустится, подключение ненадолго прервётся',
     openOnGitHub: 'Открыть на GitHub',
     retry: 'Повторить',

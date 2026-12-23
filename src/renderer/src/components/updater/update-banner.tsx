@@ -161,7 +161,7 @@ const UpdateBanner: React.FC<Props> = ({ latest }) => {
   const phase = phaseOf(status, starting)
   const idle = phase === 'ready' || phase === 'failed'
 
-  const selfUpdates = canInstall && !latest.portableUrl
+  const selfUpdates = canInstall || !!latest.portableUrl
   const tag = latest.portableUrl ? 'v' + latest.version : latest.version
   const openRelease = (): void => {
     window.open(`https://github.com/Spe1eon/skales-clash/releases/tag/${tag}`)
@@ -242,9 +242,19 @@ const UpdateBanner: React.FC<Props> = ({ latest }) => {
                           {t('updater.versionReady', { version: latest.version })}
                         </span>
                       )}
+                      {latest.portableUrl && !notesOpen && (
+                        <Button
+                          size="sm"
+                          className="h-7 rounded-full px-4 text-xs font-semibold"
+                          onClick={startUpdate}
+                        >
+                          {phase === 'failed' ? t('updater.retry') : t('common.update')}
+                        </Button>
+                      )}
                       <PopoverTrigger asChild>
                         <Button
                           size="sm"
+                          variant={latest.portableUrl ? 'ghost' : 'default'}
                           className="h-7 overflow-hidden rounded-full px-4 text-xs font-semibold"
                         >
                           <RollingLabel
@@ -304,7 +314,9 @@ const UpdateBanner: React.FC<Props> = ({ latest }) => {
             )}
             <ReleaseNotes changelog={latest.changelog} />
             {selfUpdates && (
-              <p className="text-[13px] text-muted-foreground">{t('updater.restartHint')}</p>
+              <p className="text-[13px] text-muted-foreground">
+                {latest.portableUrl ? t('updater.portableHint') : t('updater.restartHint')}
+              </p>
             )}
             <div className="flex items-center gap-2">
               {latest.portableUrl ? (
@@ -316,9 +328,13 @@ const UpdateBanner: React.FC<Props> = ({ latest }) => {
                   <Button
                     size="sm"
                     className="ml-auto"
+                    variant="ghost"
                     onClick={() => window.open(latest.portableUrl)}
                   >
                     {t('updater.downloadZip')}
+                  </Button>
+                  <Button size="sm" onClick={startUpdate}>
+                    {phase === 'failed' ? t('updater.retry') : t('common.update')}
                   </Button>
                 </>
               ) : selfUpdates ? (
