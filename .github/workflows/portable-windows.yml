@@ -23,10 +23,10 @@ jobs:
       - name: Restore Windows runtime resources
         shell: pwsh
         run: |
-          $archive = 'Skales-Clash-1.7.5-r5-win-x64.zip'
-          gh release download v1.7.5-zapret.5 --pattern $archive
+          $archive = 'runtime.zip'
+          gh release download v1.0.0 --pattern '*.zip' --output $archive
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $expected = '8c5178fb64480007e724a406a6c938d7c46b4a88cba6a3eba5dd8cb1afe7a24a'
+          $expected = 'c94a08f07d81c69b9fd7d4a580a77a6ad08968191751e8f732cfc8b33a0a41bc'
           if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) {
             throw 'Windows runtime archive checksum mismatch'
           }

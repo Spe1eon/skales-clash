@@ -38,6 +38,13 @@ describe('Windows portable updates', () => {
     expect(find('sha256:abc', 0)?.sha256).toBeUndefined()
     expect(find('md5:' + sha256, -1)?.size).toBeUndefined()
   })
+  it('recognizes the shorter ZIP name used by the first stable release', () => {
+    const first = release('1.0.0')
+    first.assets[0].name = 'Skales-Clash-1.0.0.zip'
+    expect(portableRelease([first], '0.9.9')?.portableUrl).toBe(
+      'https://github.com/Spe1eon/skales-clash/releases/download/v1.0.0/Skales-Clash-1.0.0.zip'
+    )
+  })
   it('ignores drafts, previews, incomplete uploads and downgrades', () => {
     expect(
       portableRelease(

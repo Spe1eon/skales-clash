@@ -30,8 +30,9 @@ export function portableRelease(
     const version = release.tag_name.slice(1)
     const numbers = parts(version)
     if (!numbers || (best && !newer(numbers, best))) continue
-    const file = `Skales-Clash-${version}-win-x64.zip`
-    const asset = release.assets?.find((a) => a.name === file && a.state === 'uploaded')
+    const asset = [`Skales-Clash-${version}-win-x64.zip`, `Skales-Clash-${version}.zip`]
+      .map((file) => release.assets?.find((a) => a.name === file && a.state === 'uploaded'))
+      .find(Boolean)
     if (!asset) continue
     best = numbers
     latest = {
@@ -39,7 +40,7 @@ export function portableRelease(
       sha256: /^sha256:([a-f0-9]{64})$/i.exec(asset.digest ?? '')?.[1],
       size: Number.isSafeInteger(asset.size) && asset.size! > 0 ? asset.size : undefined,
       changelog: release.body ?? '',
-      portableUrl: `https://github.com/Spe1eon/skales-clash/releases/download/v${version}/${file}`
+      portableUrl: `https://github.com/Spe1eon/skales-clash/releases/download/v${version}/${asset.name}`
     }
   }
   if (!best) throw new Error('No Windows x64 portable releases found on GitHub')
