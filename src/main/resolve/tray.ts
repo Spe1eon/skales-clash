@@ -288,6 +288,7 @@ async function zapretMenu(): Promise<Electron.MenuItemConstructorOptions[]> {
   const active = state.state === 'running'
   const selected = (active && state.profile) || state.selected || state.profiles[0]
   const busy =
+    state.updating ||
     state.scan?.state === 'running' ||
     state.scan?.state === 'restoring' ||
     state.state === 'starting' ||

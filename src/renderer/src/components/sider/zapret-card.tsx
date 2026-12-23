@@ -1,5 +1,3 @@
-import { useGroups } from '@renderer/hooks/use-groups'
-import { useSelectProxy } from '@renderer/hooks/use-select-proxy'
 import {
   cancelZapretScan,
   getZapretStatus,
@@ -19,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@renderer/components/ui/dialog'
-import { Activity, Power } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -27,50 +25,11 @@ import useSWR from 'swr'
 import { ZapretScanPanel } from './zapret-scan-panel'
 
 const selectStyle =
-  'h-8 min-w-0 w-full cursor-pointer rounded-lg border border-stroke bg-background px-2 text-sm text-foreground disabled:opacity-60'
-
-function ServiceSelectors(): React.JSX.Element | null {
-  const { groups } = useGroups()
-  const selectProxy = useSelectProxy()
-  const [saving, setSaving] = useState(false)
-  const services = groups?.filter(
-    (group) =>
-      group.type === 'Selector' &&
-      /^[^a-z0-9]*(discord|youtube)$/i.test(group.name.trim()) &&
-      group.all.length > 0
-  )
-  if (!services?.length) return null
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      {services.map((group) => (
-        <label key={group.name} className="grid min-w-0 gap-1 text-xs text-muted-foreground">
-          {/discord/i.test(group.name) ? 'Discord' : 'YouTube'}
-          <select
-            className={selectStyle}
-            value={group.now}
-            disabled={saving}
-            onChange={(event) => {
-              setSaving(true)
-              void selectProxy(group.name, event.target.value)
-                .catch((error) => toast.error(String(error)))
-                .finally(() => setSaving(false))
-            }}
-          >
-            {group.all.map(({ name }) => (
-              <option key={name} value={name}>
-                {name === 'DIRECT' ? '🔓 Без VPN' : name}
-              </option>
-            ))}
-          </select>
-        </label>
-      ))}
-    </div>
-  )
-}
+  'h-7 min-w-0 max-w-[65%] cursor-pointer rounded-md bg-card text-right text-xs text-foreground disabled:opacity-60'
 
 const profileKey = 'zapret.selectedProfile'
 
-export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX.Element | null {
+export function ZapretCard(): React.JSX.Element | null {
   const { t, i18n } = useTranslation()
   const { appConfig } = useAppConfig()
   const { controledMihomoConfig } = useControledMihomoConfig()
@@ -111,15 +70,23 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
     ) : null
 
   const active = zapret.state === 'running'
-  const scan = zapret.scan
-  const scanning = scan?.state === 'running' || scan?.state === 'restoring'
+  const scanning = zapret.scan?.state === 'running' || zapret.scan?.state === 'restoring'
+  const scan = scanning ? zapret.scan : (zapret.savedScan ?? zapret.scan)
+  const workingCount = zapret.savedScan?.results.filter(
+    (row) => row.apiMs !== null && row.youtubeMs !== null && zapret.profiles.includes(row.profile)
+  ).length
   const enabled = active && !scanning
   const runningProfile = enabled ? zapret.profile : undefined
   const profile =
     runningProfile ??
     zapret.selected ??
     (selected && zapret.profiles.includes(selected) ? selected : zapret.profiles[0])
-  const pending = busy || scanning || zapret.state === 'starting' || zapret.state === 'stopping'
+  const pending =
+    busy ||
+    zapret.updating ||
+    scanning ||
+    zapret.state === 'starting' ||
+    zapret.state === 'stopping'
   const change = async (action: () => Promise<void>): Promise<void> => {
     setBusy(true)
     try {
@@ -143,11 +110,11 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
   return (
     <section
       aria-label="Zapret"
-      className="flex flex-col gap-2.5 rounded-2xl border border-stroke bg-card px-4 py-3"
+      className="divide-y divide-stroke rounded-2xl border border-stroke bg-card"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold">Zapret</h2>
+          <h2 className="text-base font-semibold">Zapret</h2>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
             <span
               aria-hidden="true"
@@ -172,24 +139,10 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
           disabled={pending || !profile}
           onClick={() => void change(active ? stopZapret : () => startZapret(profile))}
         >
-          <Power aria-hidden="true" />
-          {t(enabled ? 'zapret.stop' : 'zapret.start')}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label={t('zapret.checkProfiles')}
-          title={t('zapret.checkProfiles')}
-          disabled={!zapret.profiles.length}
-          onClick={() => {
-            setDialogOpen(true)
-            if (!pending && !vpnActive && !scan) void change(scanZapretProfiles)
-          }}
-        >
-          {appConfig?.compactHome ? <Activity /> : t('zapret.checkProfiles')}
+          {t(active ? 'zapret.stop' : 'zapret.start')}
         </Button>
       </div>
-      <label className="flex items-center gap-3 text-xs text-muted-foreground">
+      <label className="flex min-h-9 items-center justify-between gap-3 px-4 py-1 text-sm text-muted-foreground">
         <span className="shrink-0">{t('zapret.profile')}</span>
         <select
           className={selectStyle}
@@ -204,16 +157,32 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
           ))}
         </select>
       </label>
-      {hasProfiles && (controledMihomoConfig?.mode ?? 'rule') === 'rule' && <ServiceSelectors />}
+      <button
+        type="button"
+        className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-b-2xl px-4 py-2 text-left text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60"
+        disabled={!zapret.profiles.length}
+        onClick={() => {
+          setDialogOpen(true)
+          if (!pending && !vpnActive && !scan) void change(scanZapretProfiles)
+        }}
+      >
+        <span className="flex-1">{t('zapret.profileCheck')}</span>
+        {workingCount !== undefined && (
+          <span className="text-xs font-normal text-muted-foreground">
+            {t('zapret.workingProfiles', { count: workingCount })}
+          </span>
+        )}
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </button>
       {zapret.error && !scanning && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="px-4 py-2 text-xs text-destructive">
           {zapret.error}
         </p>
       )}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[620px]">
           <DialogHeader>
-            <DialogTitle>{t('zapret.checkProfiles')}</DialogTitle>
+            <DialogTitle>{t('zapret.profileCheck')}</DialogTitle>
             <DialogDescription>
               {t(vpnActive ? 'zapret.disconnectToScan' : 'zapret.scanDescription')}
             </DialogDescription>
@@ -228,13 +197,15 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
               scan={scan}
               russian={i18n.language.startsWith('ru')}
               selected={profile}
+              availableProfiles={zapret.profiles}
+              currentVersion={zapret.version}
               onSelect={pending ? undefined : chooseProfile}
             />
           )}
           {scanning ? (
             <Button
               variant="outline"
-              disabled={scan.state === 'restoring'}
+              disabled={zapret.scan?.state === 'restoring'}
               onClick={() => void cancelZapretScan().catch((error) => toast.error(String(error)))}
             >
               {t('zapret.cancelScan')}

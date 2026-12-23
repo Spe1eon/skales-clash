@@ -21,7 +21,8 @@ export function portableRelease(
   releases: Release[],
   installed: string
 ): PortableVersion | undefined {
-  const current = parts(installed)
+  const stableBase = installed.replace(/-test\.[1-9]\d*$/, '')
+  const current = parts(stableBase)
   if (!current || !Array.isArray(releases)) throw new Error('Invalid portable release metadata')
   let best: number[] | undefined
   let latest: PortableVersion | undefined
@@ -44,5 +45,7 @@ export function portableRelease(
     }
   }
   if (!best) throw new Error('No Windows x64 portable releases found on GitHub')
-  return newer(best, current) ? latest : undefined
+  return newer(best, current) || (stableBase !== installed && latest?.version === stableBase)
+    ? latest
+    : undefined
 }

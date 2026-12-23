@@ -14,6 +14,7 @@ export function TrayZapret(): React.JSX.Element | null {
   const active = data.state === 'running'
   const locked =
     busy ||
+    data.updating ||
     data.scan?.state === 'running' ||
     data.scan?.state === 'restoring' ||
     data.state === 'starting' ||

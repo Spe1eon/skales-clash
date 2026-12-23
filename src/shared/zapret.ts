@@ -1,7 +1,10 @@
 export interface ZapretStatus {
   available: boolean
   version?: string
-  pendingVersion?: string
+  updateVersion?: string
+  rollbackVersion?: string
+  updating?: boolean
+  savedScan?: ZapretScan
   selected?: string
   profiles: string[]
   profile?: string
@@ -22,6 +25,13 @@ export interface ZapretScan {
   total: number
   current?: string
   results: ZapretCheck[]
+  completedAt?: number
+  version?: string
   restoredProfile?: string
   error?: string
+}
+
+export interface ZapretBundleRef {
+  version: string
+  hash: string
 }

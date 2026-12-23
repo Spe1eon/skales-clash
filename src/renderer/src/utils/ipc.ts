@@ -48,6 +48,18 @@ export async function getZapretStatus(): Promise<ZapretStatus> {
   return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('getZapretStatus'))
 }
 
+export async function checkZapretUpdate(): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('checkZapretUpdate'))
+}
+
+export async function installZapretUpdate(version: string): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('installZapretUpdate', version))
+}
+
+export async function rollbackZapretUpdate(): Promise<void> {
+  return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('rollbackZapretUpdate'))
+}
+
 export async function selectZapretProfile(profile: string): Promise<void> {
   return ipcErrorWrapper(await window.electron.ipcRenderer.invoke('selectZapretProfile', profile))
 }

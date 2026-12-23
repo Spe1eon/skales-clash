@@ -45,7 +45,19 @@ export default {
     scanHint: 'Low latency does not guarantee a reliable connection. If a profile fails, try another one.',
     compact: 'Compact mode',
     expand: 'Full mode',
-    autoUpdate: 'Automatically update Zapret',
+    profileCheck: 'Profile check',
+    workingProfiles_one: '{{count}} working profile',
+    workingProfiles_other: '{{count}} working profiles',
+    checkedAt: "Checked {{date}}",
+    scanVersionChanged: "These results are from a different version of Flowseal.",
+    updateAvailable: "Zapret {{version}} is available",
+    currentVersion: "Flowseal {{version}} installed",
+    installVersion: "Install {{version}}",
+    rollbackVersion: "Return to {{version}}",
+    versionBusy: "Updating Zapret…",
+    checkVersion: "Check for updates",
+    noUpdate: "Zapret is on the latest compatible version.",
+    versionRestart: "Changing versions restarts Zapret if it is running.",
     disconnectToScan: 'Disconnect the VPN to check profiles.',
     cancelScan: 'Stop scan',
     rescan: 'Check again'
@@ -122,6 +134,8 @@ export default {
 
   pages: {
     home: {
+      unlimitedSubscription: 'Unlimited subscription',
+      withoutVpn: 'Without VPN',
       connectVpn: 'Connect VPN',
       disconnectVpn: 'Disconnect VPN',
       addVpn: 'Add a profile to connect to a VPN.',

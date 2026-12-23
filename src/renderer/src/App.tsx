@@ -10,6 +10,7 @@ import { useAppConfig } from '@renderer/hooks/use-app-config'
 import {
   applyTheme,
   checkUpdate,
+  getZapretStatus,
   declineElevation,
   needsFirstRunAdmin,
   onIpc,
@@ -59,6 +60,24 @@ const App: React.FC = () => {
       }
     }
   )
+  const { data: zapret } = useSWR('zapret-status', getZapretStatus, {
+    refreshInterval: (status) => (status?.available ? 10000 : 0)
+  })
+  const notifiedZapretVersionRef = useRef<string>(undefined)
+  const zapretUpdateVersion = zapret?.updateVersion
+  const zapretVersion = zapret?.version
+  useEffect(() => {
+    if (!zapretUpdateVersion || zapretUpdateVersion === notifiedZapretVersionRef.current) return
+    notifiedZapretVersionRef.current = zapretUpdateVersion
+    toast.info(t('zapret.updateAvailable', { version: zapretUpdateVersion }), {
+      description: t('zapret.currentVersion', { version: zapretVersion }),
+      action: {
+        label: t('settings.general.title'),
+        onClick: () => navigate('/settings/general')
+      }
+    })
+  }, [zapretUpdateVersion, zapretVersion, t])
+
   const latestUpdate = useUpdaterStore((s) => s.latest)
 
   useEffect(() => {

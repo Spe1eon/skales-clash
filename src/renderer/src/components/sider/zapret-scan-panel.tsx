@@ -1,17 +1,23 @@
 import { rankProfiles } from '../../../../shared/zapret-ranking'
+import { useTranslation } from 'react-i18next'
 import type { ZapretScan } from '../../../../shared/zapret'
 
 export function ZapretScanPanel({
   scan,
   russian,
   selected,
+  availableProfiles,
+  currentVersion,
   onSelect
 }: {
   scan: ZapretScan
   russian: boolean
   selected?: string
+  availableProfiles: string[]
+  currentVersion?: string
   onSelect?: (profile: string) => void
 }): React.JSX.Element {
+  const { t, i18n } = useTranslation()
   const rows = rankProfiles(scan.results, scan.state === 'done')
   const labels = russian
     ? {
@@ -34,6 +40,20 @@ export function ZapretScanPanel({
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {summary}
       </p>
+      {typeof scan.completedAt === 'number' && Number.isFinite(scan.completedAt) && (
+        <p className="text-xs text-muted-foreground">
+          {t('zapret.checkedAt', {
+            date: new Intl.DateTimeFormat(i18n.language, {
+              dateStyle: 'medium',
+              timeStyle: 'short'
+            }).format(scan.completedAt)
+          })}
+          {scan.version && ` · Flowseal ${scan.version}`}
+        </p>
+      )}
+      {scan.version && currentVersion && scan.version !== currentVersion && (
+        <p className="text-xs text-warning">{t('zapret.scanVersionChanged')}</p>
+      )}
       {scan.error && <p className="text-sm text-destructive">{scan.error}</p>}
       {rows.length > 0 && (
         <div className="max-h-[42vh] overflow-auto rounded-md border border-stroke">
@@ -63,7 +83,11 @@ export function ZapretScanPanel({
                         type="radio"
                         name="zapret-profile"
                         checked={row.profile === selected}
-                        disabled={!onSelect || row.result === 'failed'}
+                        disabled={
+                          !onSelect ||
+                          row.result === 'failed' ||
+                          !availableProfiles.includes(row.profile)
+                        }
                         onChange={() => onSelect?.(row.profile)}
                       />
                       {row.profile.replace(/\.bat$/, '')}

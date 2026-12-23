@@ -53,7 +53,9 @@ interface AppConfig {
   customTheme?: string
   autoCheckUpdate: boolean
   compactHome?: boolean
-  zapretAutoUpdate?: boolean
+  zapretBundle?: import('../zapret').ZapretBundleRef | null
+  zapretRollbackBundle?: import('../zapret').ZapretBundleRef | 'bundled' | null
+  zapretSavedScan?: import('../zapret').ZapretScan
   zapretSelectedProfile?: string
   zapretResumeProfile?: string | null
   silentStart: boolean

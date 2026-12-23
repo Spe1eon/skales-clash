@@ -5,7 +5,12 @@ import path from 'node:path'
 import AdmZip from 'adm-zip'
 import axios from 'axios'
 import { expect, it, vi } from 'vitest'
-import { cachedBundle, fetchBundle, updateAsset } from '../src/main/sys/zapret-update'
+import {
+  downloadBundle,
+  findBundleUpdate,
+  loadBundle,
+  updateAsset
+} from '../src/main/sys/zapret-update'
 
 function fixture() {
   const zip = new AdmZip()
@@ -61,15 +66,22 @@ it('validates, stages and reopens an update offline and rejects a tampered archi
   const request = vi.spyOn(axios, 'get')
   try {
     request.mockResolvedValueOnce({ data: release }).mockResolvedValueOnce({ data: bytes })
-    const update = await fetchBundle(cache, '2.0.0')
-    expect(update?.profiles).toEqual(['general.bat'])
-    expect(await readFile(path.join(update!.folder, 'general.bat'), 'utf8')).toBe(
+    const found = await findBundleUpdate('2.0.0')
+    expect(found?.version).toBe('2.0.10')
+    // Discovery fetches metadata only. The archive is downloaded at the user's request.
+    expect(request).toHaveBeenCalledTimes(1)
+    await expect(readFile(path.join(cache, hash + '.zip'))).rejects.toMatchObject({
+      code: 'ENOENT'
+    })
+    const update = await downloadBundle(cache, found!)
+    expect(update.profiles).toEqual(['general.bat'])
+    expect(await readFile(path.join(update.folder, 'general.bat'), 'utf8')).toBe(
       '"%BIN%winws2.exe" fixture'
     )
-    expect((await cachedBundle(cache))?.version).toBe('2.0.10')
+    expect((await loadBundle(cache, update)).version).toBe('2.0.10')
     expect(request).toHaveBeenCalledTimes(2)
     await writeFile(path.join(cache, hash + '.zip'), 'changed')
-    await expect(cachedBundle(cache)).rejects.toThrow('Invalid Flowseal archive')
+    await expect(loadBundle(cache, update)).rejects.toThrow('Invalid Flowseal archive')
   } finally {
     await rm(cache, { recursive: true, force: true })
   }

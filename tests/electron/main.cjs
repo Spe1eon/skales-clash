@@ -79,12 +79,25 @@ ipcMain.handle('checkUpdate', () => ({
   portableUrl:
     'https://github.com/Spe1eon/skales-clash/releases/download/v1.0.1/Skales-Clash-1.0.1-win-x64.zip'
 }))
+let zapretScanCount = 0
 const zapret = {
   available: true,
+  version: '2.0.0',
   state: 'idle',
   profiles: ['general.bat', 'general (ALT).bat']
 }
 ipcMain.handle('getZapretStatus', () => zapret)
+globalThis.zapret = zapret
+ipcMain.handle('installZapretUpdate', (_event, version) => {
+  zapret.rollbackVersion = zapret.version
+  zapret.version = version
+  zapret.updateVersion = undefined
+})
+ipcMain.handle('rollbackZapretUpdate', () => {
+  zapret.updateVersion = zapret.version
+  zapret.version = zapret.rollbackVersion
+  zapret.rollbackVersion = undefined
+})
 ipcMain.handle('selectZapretProfile', (_, profile) => {
   zapret.selected = profile
   if (zapret.state === 'running') zapret.profile = profile
@@ -97,7 +110,11 @@ ipcMain.handle('stopZapret', () => {
   zapret.state = 'idle'
 })
 ipcMain.handle('scanZapretProfiles', () => {
-  zapret.scan = {
+  zapretScanCount++
+  globalThis.zapretScanCount = zapretScanCount
+  zapret.savedScan = {
+    completedAt: Date.now(),
+    version: zapret.version,
     state: 'done',
     total: 4,
     results: [

@@ -1,8 +1,9 @@
 import axios from 'axios'
 import AdmZip from 'adm-zip'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import type { ZapretBundleRef } from '../../shared/zapret'
 
 export const bundledVersion = '2.0.0'
 export const profileName = /^general(?: \([A-Z0-9 ]+\))?\.bat$/
@@ -33,13 +34,17 @@ interface Release {
   assets: Asset[]
 }
 
-export interface Bundle {
-  version: string
+export interface Bundle extends ZapretBundleRef {
   folder: string
   profiles: string[]
 }
 
-export function updateAsset(release: Release, current: string) {
+interface BundleUpdate extends ZapretBundleRef {
+  size: number
+  url: string
+}
+
+export function updateAsset(release: Release, current: string): BundleUpdate | undefined {
   const version = release.tag_name
   if (release.draft || release.prerelease || !compatible.test(version)) return
   if (versionNumber(version) <= versionNumber(current)) return
@@ -118,46 +123,69 @@ export async function unpackBundle(
       await mkdir(path.dirname(target), { recursive: true })
       await writeFile(target, data, { flag: 'wx' })
     }
-    return { folder, version, profiles: [...files.keys()].filter((name) => profileName.test(name)) }
+    return {
+      folder,
+      version,
+      hash,
+      profiles: [...files.keys()].filter((name) => profileName.test(name))
+    }
   } catch (error) {
     await rm(folder, { recursive: true, force: true })
     throw error
   }
 }
 
-export async function cachedBundle(cache: string): Promise<Bundle | undefined> {
-  // Expanded copies are per-session. At startup only the verified ZIP is needed.
+export async function cleanExpandedBundles(cache: string): Promise<void> {
   for (const entry of await readdir(cache, { withFileTypes: true }).catch(() => [])) {
     if (entry.isDirectory() && /^bundle-[a-zA-Z0-9]{6}$/.test(entry.name))
       await rm(path.join(cache, entry.name), { recursive: true, force: true }).catch(() => {})
   }
+}
+
+export async function legacyBundleRef(
+  cache: string,
+  runtimeRoot: string
+): Promise<ZapretBundleRef | null> {
   const marker = await readFile(path.join(cache, 'current'), 'utf8').catch(() => '')
-  const [version, hash] = marker.split(' ')
+  const [version, hash] = marker.trim().split(' ')
+  if (!compatible.test(version) || !hashPattern.test(hash)) return null
+  // v1.2.0 wrote the marker at download time, even while the old version ran.
+  // Only keep the cached version if it was already staged for use.
+  try {
+    await access(path.join(runtimeRoot, `flowseal-${version}`, 'bin', 'winws2.exe'))
+    return { version, hash }
+  } catch {
+    return null
+  }
+}
+
+export async function loadBundle(cache: string, ref: ZapretBundleRef): Promise<Bundle> {
+  const { version, hash } = ref
   if (
     !compatible.test(version) ||
     !hashPattern.test(hash) ||
     versionNumber(version) <= versionNumber(bundledVersion)
-  )
-    return
+  ) {
+    throw new Error('Invalid Flowseal version reference')
+  }
   const bytes = await readFile(path.join(cache, hash + '.zip'))
   return unpackBundle(bytes, version, hash, cache)
 }
 
-export async function fetchBundle(cache: string, current: string): Promise<Bundle | undefined> {
+export async function findBundleUpdate(current: string): Promise<BundleUpdate | undefined> {
   const response = await axios.get<Release>(
     `https://api.github.com/repos/${repository}/releases/latest`,
     request
   )
-  const asset = updateAsset(response.data, current)
-  if (!asset) return
+  return updateAsset(response.data, current)
+}
+
+export async function downloadBundle(cache: string, asset: BundleUpdate): Promise<Bundle> {
   const { data } = await axios.get<Buffer>(asset.url, { ...request, responseType: 'arraybuffer' })
   if (data.length !== asset.size) throw new Error('Incomplete Flowseal download')
   const bundle = await unpackBundle(data, asset.version, asset.hash, cache)
   const zip = path.join(cache, asset.hash + '.zip')
   await writeFile(zip + '.tmp', data)
   await rename(zip + '.tmp', zip)
-  const marker = path.join(cache, 'current')
-  await writeFile(marker + '.tmp', asset.version + ' ' + asset.hash)
-  await rename(marker + '.tmp', marker)
   return bundle
 }

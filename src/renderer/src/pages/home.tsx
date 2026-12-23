@@ -1,4 +1,6 @@
 import '@renderer/assets/home.css'
+import { Button } from '@renderer/components/ui/button'
+import { ServiceSelectors } from '@renderer/components/sider/service-selectors'
 import { ServerDelay } from '@renderer/components/sider/server-delay'
 import { toast } from 'sonner'
 import BasePage from '@renderer/components/base/base-page'
@@ -11,13 +13,9 @@ import { useMixedPort } from '@renderer/hooks/use-mixed-port'
 import { useTranslation } from 'react-i18next'
 import { memo, useEffect, useMemo, useReducer, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import Power from '@renderer/assets/on_icon.svg'
-import Pause from '@renderer/assets/pause_icon.svg'
-import Alert from '@renderer/assets/alert_icon.svg'
 import dayjs from 'dayjs'
 import { ZapretCard } from '@renderer/components/sider/zapret-card'
 import {
-  InfinityIcon,
   Minimize2,
   Maximize2,
   Shield,
@@ -32,7 +30,6 @@ import {
 } from 'lucide-react'
 import { SiTelegram } from 'react-icons/si'
 import ImportProfileModal from '@renderer/components/profiles/import-profile-modal'
-import { CharacterMorph } from '@renderer/components/ui/character-morph'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { calcTraffic } from '@renderer/utils/calc'
 import { useTrafficStore } from '@renderer/store/traffic-store'
@@ -263,14 +260,8 @@ const Home: React.FC = () => {
         </button>
       }
     >
-      <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col gap-3 px-4 py-2">
-        <div
-          className={
-            compact
-              ? 'my-auto flex flex-col gap-4'
-              : 'my-auto flex flex-col gap-[clamp(16px,calc(12vh-56px),36px)]'
-          }
-        >
+      <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col gap-3 px-4 pt-3 pb-2">
+        <div className={compact ? 'my-auto grid gap-3' : 'my-auto grid gap-5'}>
           {!hasProfiles ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-stroke bg-card p-6 text-center">
               <Shield className="size-8 text-muted-foreground" />
@@ -295,19 +286,38 @@ const Home: React.FC = () => {
               )}
             </div>
           ) : (
-            <>
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  aria-label={
-                    loading || coreProblem
-                      ? status
-                      : t(isSelected ? 'pages.home.disconnectVpn' : 'pages.home.connectVpn')
-                  }
+            <section
+              aria-label="VPN"
+              data-guide="home-connection"
+              className="divide-y divide-stroke rounded-2xl border border-stroke bg-card"
+            >
+              <div className="flex items-center justify-between gap-2 px-4 py-3">
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold">VPN</h2>
+                  <div
+                    className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground"
+                    role="status"
+                  >
+                    <span
+                      className={
+                        isSelected
+                          ? 'size-2 shrink-0 rounded-full bg-success'
+                          : 'size-2 shrink-0 rounded-full bg-muted-foreground'
+                      }
+                    />
+                    <span>{status}</span>
+                    <span hidden={!showConnectedTimer}>
+                      <ConnectedTimer active={showConnectedTimer} />
+                    </span>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
                   disabled={isDisabled}
                   onClick={() => (coreProblem ? reopenCoreError() : onValueChange(!isSelected))}
                   data-guide="home-power-toggle"
-                  className={`relative group transition-transform active:scale-95 cursor-pointer ${connecting ? 'vpn-connecting' : ''}`}
+                  className={`relative border border-stroke-power-on bg-gradient-end-power-on/65 font-semibold text-white hover:bg-gradient-end-power-on/80 ${connecting ? 'vpn-connecting' : ''}`}
                 >
                   {(connecting || isSelected) && (
                     <>
@@ -315,182 +325,121 @@ const Home: React.FC = () => {
                       <span className="vpn-wave" aria-hidden="true" />
                     </>
                   )}
-                  <div
-                    className={`${compact ? 'size-20' : 'size-[clamp(96px,calc(32vh-96px),128px)]'} rounded-full flex items-center justify-center transition-all duration-300 bg-radial-[at_30%_45%] bg-map-surface border-2 ${
-                      isSelected
-                        ? 'from-gradient-start-power-on/60 to-gradient-end-power-on/60 border-stroke-power-on'
-                        : 'from-gradient-start-power-off/50 to-gradient-end-power-off/50 border-stroke-power-off'
-                    }`}
-                  >
-                    <div className={compact ? 'relative size-16 scale-75' : 'relative size-16'}>
-                      {/* Even a transparent spinning SVG keeps Chromium compositing the window. */}
-                      {loading && (
-                        <Spinner className="absolute inset-0 m-auto size-16 text-[#FAFAFA]" />
-                      )}
-                      <img
-                        src={Pause}
-                        alt=""
-                        className={`absolute inset-0 size-16 fill-foreground transition-all duration-300 ease-out ${
-                          !loading && isSelected ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
-                        }`}
-                      />
-                      <img
-                        src={Power}
-                        alt=""
-                        className={`absolute inset-0 size-16 fill-foreground transition-all duration-300 ease-out ${
-                          !loading && !isSelected && !coreProblem
-                            ? 'opacity-100 scale-100'
-                            : 'opacity-0 scale-90'
-                        }`}
-                      />
-                      <img
-                        src={Alert}
-                        alt=""
-                        className={`absolute inset-0 size-16 fill-foreground transition-all duration-300 ease-out ${
-                          !loading && coreProblem ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                </button>
+                  {loading && <Spinner />}
+                  {loading || coreProblem
+                    ? status
+                    : t(isSelected ? 'pages.home.disconnectVpn' : 'pages.home.connectVpn')}
+                </Button>
               </div>
-              <section
-                data-guide="home-connection"
-                className="divide-y divide-stroke overflow-hidden rounded-2xl border border-stroke bg-card"
-              >
-                {firstGroup && (
-                  <button
-                    type="button"
-                    data-guide="home-group-selector"
-                    onClick={() => navigate('/proxies', { state: { fromHome: true } })}
-                    className="relative flex h-10 w-full cursor-pointer items-center justify-center gap-3 bg-accent/35 px-10 text-sm font-semibold transition-colors hover:bg-accent"
+              {firstGroup && (
+                <button
+                  type="button"
+                  data-guide="home-group-selector"
+                  onClick={() => navigate('/proxies', { state: { fromHome: true } })}
+                  className="flex min-h-10 w-full cursor-pointer items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors hover:bg-accent"
+                >
+                  <span className="min-w-0 flex-1 truncate text-left">
+                    {firstGroup.now || firstGroup.name}
+                  </span>
+                  <ServerDelay group={firstGroup} profile={profileConfig?.current} />
+                  <ChevronRight
+                    className="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+              {(controledMihomoConfig?.mode ?? 'rule') === 'rule' && <ServiceSelectors />}
+              {currentProfile && (
+                <details className="group">
+                  <summary
+                    data-guide="home-profile-header"
+                    className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-b-2xl px-4 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&::-webkit-details-marker]:hidden"
                   >
-                    <span className="truncate">{firstGroup.now || firstGroup.name}</span>
-                    <ServerDelay group={firstGroup} profile={profileConfig?.current} />
-                    <ChevronRight className="absolute right-4 size-4 text-muted-foreground" />
-                  </button>
-                )}
-
-                {currentProfile && (
-                  <div className="px-4 py-3">
-                    <div data-guide="home-profile-header" className="flex items-center gap-3">
-                      {currentProfile.logo && (
-                        <img
-                          src={currentProfile.logo}
-                          alt=""
-                          className="w-10 h-10 rounded-full"
-                          onError={(e) => {
-                            ;(e.target as HTMLImageElement).style.display = 'none'
-                          }}
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-base font-semibold">
-                          {currentProfile.name}
-                        </div>
-                        <div
-                          className="flex items-center gap-1.5 text-xs text-muted-foreground"
-                          role="status"
-                        >
-                          <span
-                            className={
-                              isSelected
-                                ? 'size-2 rounded-full bg-success'
-                                : 'size-2 rounded-full bg-muted-foreground'
-                            }
-                          />
-                          VPN · <CharacterMorph texts={[status]} />
-                          <span hidden={!showConnectedTimer}>
-                            <ConnectedTimer active={showConnectedTimer} />
-                          </span>
-                        </div>
-                      </div>
-                      {!compact && showConnectedTimer && <TrafficTotals />}
+                    <span className="min-w-0 flex-1 truncate">
+                      {subscription && trafficTotal <= 0 && expireTimestamp <= 0
+                        ? t('pages.home.unlimitedSubscription')
+                        : currentProfile.name}
+                    </span>
+                    <ChevronRight
+                      className="size-4 shrink-0 group-open:rotate-90"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <div className="border-t border-stroke px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                        {currentProfile.name}
+                      </span>
+                      {showConnectedTimer && <TrafficTotals />}
                       {currentProfile.type === 'remote' && (
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           aria-label={t('common.update')}
                           onClick={handleUpdateProfile}
                           disabled={updating}
-                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-50 cursor-pointer"
                         >
-                          <RefreshCcw className={`size-4 ${updating ? 'animate-spin' : ''}`} />
-                        </button>
+                          <RefreshCcw className={updating ? 'animate-spin' : undefined} />
+                        </Button>
                       )}
                     </div>
-                    {!compact && currentProfile.announce && (
+                    {currentProfile.announce && (
                       <div
                         data-guide="home-profile-announce"
-                        className="text-sm font-medium text-center mt-2 whitespace-pre-line"
+                        className="mt-1 whitespace-pre-line text-xs text-muted-foreground"
                       >
                         {currentProfile.announce}
                       </div>
                     )}
-                  </div>
-                )}
-                {/* Subscription expiry notice — replaces the stats block near the end of the period */}
-                {subscription && showExpiryNotice ? (
-                  <div role="status" className="px-4 py-3">
-                    <div className="flex flex-col items-center text-center">
-                      <div className="flex items-center justify-center gap-2.5">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
-                          <CalendarClock className="size-5" aria-hidden />
-                        </div>
-                        <p className="text-base font-semibold leading-snug text-destructive">
-                          {expiryTitle}
-                        </p>
+                    {subscription && (
+                      <div className="mt-2 grid grid-cols-2 gap-3 text-xs text-muted-foreground">
+                        <span>
+                          {t('pages.home.trafficRemaining')}{' '}
+                          <strong className="text-foreground">
+                            {trafficTotal > 0 ? formatBytes(trafficRemaining) : '∞'}
+                          </strong>
+                        </span>
+                        <span>
+                          {t('pages.home.expires')}{' '}
+                          <strong className="text-foreground">{expireDate}</strong>
+                        </span>
                       </div>
-                      <p className="mt-2 text-xs text-muted-foreground text-balance">
-                        {isExpired
-                          ? t('pages.home.subscriptionExpiredHint')
-                          : t('pages.home.subscriptionExpiringHint', { date: expireDate })}
-                      </p>
-                    </div>
-                    {renewAction && (
-                      <button
-                        type="button"
-                        onClick={() => open(renewAction.url)}
-                        className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-stroke-power-on bg-gradient-start-power-on/50 px-4 text-sm font-semibold text-foreground transition-colors hover:bg-gradient-start-power-on/40 active:scale-[0.99] cursor-pointer"
-                      >
-                        <CreditCard className="size-4 shrink-0" aria-hidden />
-                        <span className="truncate">{renewAction.label}</span>
-                      </button>
                     )}
                   </div>
-                ) : (
-                  !compact &&
-                  subscription && (
-                    <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center p-1">
-                      <div className="flex flex-col items-center py-2 px-1">
-                        <span className="text-xs text-muted-foreground">
-                          {t('pages.home.trafficRemaining')}
-                        </span>
-                        <span className="font-bold text-base mt-0.5">
-                          {trafficTotal > 0 ? formatBytes(trafficRemaining) : <InfinityIcon />}
-                        </span>
+                </details>
+              )}
+              {subscription && showExpiryNotice && (
+                <div role="status" className="px-4 py-3">
+                  <div className="flex flex-col items-center text-center">
+                    <div className="flex items-center justify-center gap-2.5">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
+                        <CalendarClock className="size-5" aria-hidden />
                       </div>
-                      <div className="h-8 w-px bg-stroke" />
-                      <div className="flex flex-col items-center py-2 px-1">
-                        <span className="text-xs text-muted-foreground">
-                          {t('pages.home.daysRemaining')}
-                        </span>
-                        <span className="text-base font-bold mt-0.5">
-                          {expireTimestamp > 0 ? daysRemaining : <InfinityIcon />}
-                        </span>
-                      </div>
-                      <div className="h-8 w-px bg-stroke" />
-                      <div className="flex flex-col items-center py-2 px-1">
-                        <span className="text-xs text-muted-foreground">
-                          {t('pages.home.expires')}
-                        </span>
-                        <span className="text-base font-bold mt-0.5">{expireDate}</span>
-                      </div>
+                      <p className="text-base font-semibold leading-snug text-destructive">
+                        {expiryTitle}
+                      </p>
                     </div>
-                  )
-                )}
-              </section>
-            </>
+                    <p className="mt-2 text-xs text-muted-foreground text-balance">
+                      {isExpired
+                        ? t('pages.home.subscriptionExpiredHint')
+                        : t('pages.home.subscriptionExpiringHint', { date: expireDate })}
+                    </p>
+                  </div>
+                  {renewAction && (
+                    <button
+                      type="button"
+                      onClick={() => open(renewAction.url)}
+                      className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-stroke-power-on bg-gradient-start-power-on/50 px-4 text-sm font-semibold text-foreground transition-colors hover:bg-gradient-start-power-on/40 active:scale-[0.99] cursor-pointer"
+                    >
+                      <CreditCard className="size-4 shrink-0" aria-hidden />
+                      <span className="truncate">{renewAction.label}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
           )}
-          <ZapretCard hasProfiles={hasProfiles} />
+          <ZapretCard />
         </div>
         {supportLinkInfo && (
           <div className="flex justify-center text-sm text-muted-foreground">

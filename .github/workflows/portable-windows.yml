@@ -95,13 +95,16 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable version' }
+          if ($version -notmatch '^\d+\.\d+\.\d+(-test\.[1-9]\d*)?$') {
+            throw 'Expected a stable version or a numbered test build'
+          }
+          $baseVersion = $version.Split('-')[0]
           $portable = '../skales-clash-portable/win-unpacked'
           foreach ($file in 'Skales Clash.exe', 'resources/SkalesUpdater.exe', 'resources/zapret/skales-zapret-supervisor.exe', 'resources/zapret/flowseal/general.bat') {
             if (!(Test-Path "$portable/$file")) { throw "Missing $file" }
           }
           $product = (Get-Item "$portable/Skales Clash.exe").VersionInfo.ProductVersion
-          if ($product -notin @($version, "$version.0")) { throw "Unexpected EXE version $product" }
+          if ($product -notin @($version, $baseVersion, "$baseVersion.0")) { throw "Unexpected EXE version $product" }
           New-Item -ItemType File -Path "$portable/PORTABLE" | Out-Null
           Copy-Item LICENSE "$portable/LICENSE"
           Copy-Item build/zapret-portable/README.ru.txt "$portable/README.ru.txt"
@@ -119,5 +122,7 @@ jobs:
       - name: Publish Windows release
         shell: bash
         run: |
+          release_flag=--latest
+          if [[ "$RELEASE_TAG" == *-test.* ]]; then release_flag=--prerelease; fi
           gh release create "$RELEASE_TAG" "$RELEASE_ASSET" --target "$GITHUB_SHA" \
-            --title "$RELEASE_TITLE" --notes-file release-notes.md --latest
+            --title "$RELEASE_TITLE" --notes-file release-notes.md "$release_flag"

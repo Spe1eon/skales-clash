@@ -1,7 +1,7 @@
 # Launch the production helper from Electron, with the same detached spawn
 # options as the installed app. Keep the network client out of this test.
 $ErrorActionPreference = 'Stop'
-$version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+$version = ((Get-Content package.json -Raw | ConvertFrom-Json).version).Split("-")[0]
 $hash = (Get-FileHash $env:RELEASE_ASSET -Algorithm SHA256).Hash
 $electron = (Resolve-Path node_modules/electron/dist/electron.exe).Path
 $launcher = (Resolve-Path test-parent.cjs).Path

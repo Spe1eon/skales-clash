@@ -4,7 +4,7 @@ import { appendFile, readdir } from 'fs/promises'
 import path from 'path'
 import { createInterface } from 'readline'
 import { promisify } from 'util'
-import type { ZapretCheck, ZapretScan, ZapretStatus } from '../../shared/zapret'
+import type { ZapretBundleRef, ZapretCheck, ZapretScan, ZapretStatus } from '../../shared/zapret'
 import { get } from 'https'
 import { getAppConfig, patchAppConfig } from '../config/app'
 import { getControledMihomoConfig } from '../config/controledMihomo'
@@ -15,15 +15,20 @@ import { isZapretEdition, setZapretIsolation } from './zapret-isolation'
 import { stageZapretBundle } from './zapret-bundle'
 import { releaseWinDivert } from './winDivert'
 import { runProfileScan } from './zapret-scan'
+import { t } from '../utils/i18n'
 import {
   bundledVersion,
   profileName,
-  cachedBundle,
-  fetchBundle,
+  cleanExpandedBundles,
+  downloadBundle,
+  findBundleUpdate,
+  legacyBundleRef,
+  loadBundle,
   type Bundle
 } from './zapret-update'
 
-const runtimeDir = (): string => path.join(exeDir(), 'runtime', `flowseal-${status.version}`)
+const runtimeRoot = (): string => path.join(exeDir(), 'runtime')
+const runtimeDir = (): string => path.join(runtimeRoot(), `flowseal-${status.version}`)
 
 const runFile = promisify(execFile)
 const status: ZapretStatus = {
@@ -58,9 +63,8 @@ function enqueue<T>(operation: () => Promise<T>): Promise<T> {
 
 const cache = (): string => path.join(dataDir(), 'zapret-updates')
 let installed: Bundle | undefined
-let pendingBundle: Bundle | undefined
-let fetching = false
-let trial = false
+let rollback: ZapretBundleRef | 'bundled' | null = null
+let checking: Promise<void> | undefined
 const bundledDir = (): string =>
   installed?.folder ?? path.join(resourcesDir(), 'zapret', 'flowseal')
 
@@ -71,61 +75,130 @@ function logUpdate(message: unknown): void {
   ).catch(() => {})
 }
 
-function activatePending(): void {
-  if (worker || isScanning() || !pendingBundle) return
-  const bundle = pendingBundle
-  if (status.selected && !bundle.profiles.includes(status.selected)) {
-    logUpdate('Skipped update: selected profile missing')
-    return
-  }
+function setBundle(bundle: Bundle | undefined): void {
   installed = bundle
-  trial = true
-  status.version = bundle.version
-  status.pendingVersion = undefined
+  status.version = bundle?.version ?? bundledVersion
   status.profiles = []
   status.scan = undefined
-  pendingBundle = undefined
-  logUpdate('Activated ' + bundle.version)
+}
+
+function currentRef(): ZapretBundleRef | null {
+  return installed ? { version: installed.version, hash: installed.hash } : null
+}
+
+async function changeBundle(
+  next: Bundle | undefined,
+  nextRollback: ZapretBundleRef | 'bundled' | null
+): Promise<void> {
+  const previous = installed
+  const scan = status.scan
+  const previousProfile = status.selected
+  const runningProfile = worker ? status.profile : undefined
+
+  await stopWorker()
+  await releaseDriver()
+
+  setBundle(next)
+  try {
+    const { profiles } = await getZapretStatus()
+    const requestedProfile = runningProfile ?? previousProfile
+    const profile =
+      requestedProfile && profiles.includes(requestedProfile) ? requestedProfile : profiles[0]
+    if (runningProfile) await launchWorker(profile)
+
+    await patchAppConfig({
+      zapretBundle: currentRef(),
+      zapretRollbackBundle: nextRollback,
+      zapretSelectedProfile: profile,
+      zapretResumeProfile: runningProfile ? profile : null
+    })
+    status.selected = profile
+    rollback = nextRollback
+    status.rollbackVersion = rollback === 'bundled' ? bundledVersion : rollback?.version
+    logUpdate('Activated ' + status.version)
+  } catch (error) {
+    await stopWorker()
+    await releaseDriver()
+    setBundle(previous)
+    status.scan = scan
+    status.selected = previousProfile
+    if (runningProfile) {
+      await launchWorker(runningProfile).catch((failure) => {
+        logUpdate(failure)
+        status.error = String(failure)
+      })
+    }
+    throw error
+  }
 }
 
 export async function checkZapretUpdate(): Promise<void> {
-  if (!isZapretEdition || fetching) return
-  fetching = true
-  try {
-    if ((await getAppConfig()).zapretAutoUpdate === false) return
-    const bundle = await fetchBundle(
-      cache(),
-      pendingBundle?.version ?? status.version ?? bundledVersion
-    )
-    if (!bundle) return
+  if (!isZapretEdition) return
+  checking ??= (async () => {
+    const version = status.version ?? bundledVersion
+    const update = await findBundleUpdate(version)
+    if (version === status.version) status.updateVersion = update?.version
+  })().finally(() => {
+    checking = undefined
+  })
+  return checking
+}
+
+function runBundleChange(change: () => Promise<void>): Promise<void> {
+  if (!isZapretEdition || status.updating || scanController)
+    return Promise.reject(new Error(t('error.zapretVersionBusy')))
+  status.updating = true
+  return change().finally(() => {
+    status.updating = false
+  })
+}
+
+export function installZapretUpdate(version: string): Promise<void> {
+  return runBundleChange(async () => {
+    const asset = await findBundleUpdate(status.version ?? bundledVersion)
+    if (!asset || asset.version !== version) throw new Error(t('error.zapretReleaseChanged'))
+    const bundle = await downloadBundle(cache(), asset)
     await enqueue(async () => {
-      pendingBundle = bundle
-      status.pendingVersion = bundle.version
-      activatePending()
+      await changeBundle(bundle, currentRef() ?? 'bundled')
+      status.updateVersion = undefined
     })
-  } catch (error) {
-    logUpdate(error)
-  } finally {
-    fetching = false
-  }
+  })
+}
+
+export function rollbackZapretUpdate(): Promise<void> {
+  return runBundleChange(async () => {
+    if (!rollback) return
+    const rollbackBundle = rollback === 'bundled' ? undefined : await loadBundle(cache(), rollback)
+    await enqueue(() => changeBundle(rollbackBundle, rollbackBundle ? 'bundled' : null))
+    void checkZapretUpdate().catch(logUpdate)
+  })
 }
 
 export async function initializeZapret(config: AppConfig): Promise<void> {
   if (!isZapretEdition) return
   status.selected = config.zapretResumeProfile || config.zapretSelectedProfile
+  status.savedScan = config.zapretSavedScan?.state === 'done' ? config.zapretSavedScan : undefined
   try {
-    pendingBundle = await cachedBundle(cache())
-    activatePending()
+    await cleanExpandedBundles(cache())
+    const ref =
+      config.zapretBundle === undefined
+        ? await legacyBundleRef(cache(), runtimeRoot())
+        : config.zapretBundle
+    if (ref) setBundle(await loadBundle(cache(), ref))
+    rollback = config.zapretRollbackBundle ?? (installed ? 'bundled' : null)
+    status.rollbackVersion = rollback === 'bundled' ? bundledVersion : rollback?.version
   } catch (error) {
     logUpdate(error)
   }
-  void checkZapretUpdate()
-  setInterval(() => void checkZapretUpdate(), 12 * 60 * 60 * 1000).unref()
+  void checkZapretUpdate().catch(logUpdate)
+  setInterval(() => void checkZapretUpdate().catch(logUpdate), 12 * 60 * 60 * 1000).unref()
 }
 
 export async function getZapretStatus(): Promise<ZapretStatus> {
   if (status.available && status.profiles.length === 0) {
-    const files = await readdir(bundledDir(), { withFileTypes: true })
+    const folder = bundledDir()
+    const files = await readdir(folder, { withFileTypes: true })
+    if (folder !== bundledDir()) return getZapretStatus()
     status.profiles = files
       .filter((entry) => entry.isFile() && profileName.test(entry.name))
       .map((entry) => entry.name)
@@ -150,23 +223,6 @@ async function assertWindowsProxyOff(): Promise<void> {
     /^[ \t]*AutoConfigURL[ \t]+REG_\w+[ \t]+\S/m.test(stdout)
   ) {
     throw new Error('В Windows включён внешний прокси или PAC. Выключи его перед запуском Zapret.')
-  }
-}
-
-async function startWorker(profile: string): Promise<void> {
-  try {
-    await launchWorker(profile)
-    trial = false
-  } catch (error) {
-    if (!trial || isScanning()) throw error
-    logUpdate('New bundle failed, retrying bundled version: ' + String(error))
-    await releaseDriver()
-    installed = undefined
-    trial = false
-    status.version = bundledVersion
-    status.profiles = []
-    status.scan = undefined
-    await launchWorker(profile)
   }
 }
 
@@ -265,13 +321,13 @@ export function startZapret(profile: string): Promise<void> {
   return enqueue(async () => {
     const { available, profiles, state, profile: previous } = await getZapretStatus()
     if (!available || !profiles.includes(profile)) throw new Error('Профиль Zapret недоступен.')
-    if (state !== 'running') await startWorker(profile)
+    if (state !== 'running') await launchWorker(profile)
     else if (previous !== profile) {
       await stopWorker()
       try {
-        await startWorker(profile)
+        await launchWorker(profile)
       } catch (error) {
-        if (previous) await startWorker(previous).catch(console.error)
+        if (previous) await launchWorker(previous).catch(console.error)
         throw new Error(
           `${error instanceof Error ? error.message : String(error)}${status.state === 'running' ? ' Предыдущий профиль восстановлен.' : ''}`,
           { cause: error }
@@ -299,7 +355,7 @@ export function restoreZapret(profile?: string | null): Promise<void> {
   if (!isZapretEdition || !profile) return Promise.resolve()
   return enqueue(async () => {
     try {
-      await startWorker(profile)
+      await launchWorker(profile)
       status.selected = profile
     } catch (error) {
       status.error =
@@ -317,7 +373,6 @@ export function stopZapret(reason: 'shutdown' | 'user' = 'shutdown'): Promise<vo
       if (reason === 'user') await patchAppConfig({ zapretResumeProfile: null })
     } finally {
       await releaseDriver()
-      activatePending()
     }
   })
 }
@@ -382,7 +437,7 @@ async function probeServices(profile: string, signal?: AbortSignal): Promise<Zap
 }
 
 export function scanZapretProfiles(): Promise<void> {
-  if (!isZapretEdition || scanController)
+  if (!isZapretEdition || scanController || status.updating)
     return Promise.reject(new Error('Проверка уже запущена или недоступна.'))
   const controller = new AbortController()
   scanController = controller
@@ -404,7 +459,7 @@ export function scanZapretProfiles(): Promise<void> {
           check: async (profile, signal) => {
             if (worker && status.profile !== profile) await stopWorker()
             signal.throwIfAborted()
-            if (!worker) await startWorker(profile)
+            if (!worker) await launchWorker(profile)
             signal.throwIfAborted()
             await assertStandaloneCheck()
             signal.throwIfAborted()
@@ -422,7 +477,7 @@ export function scanZapretProfiles(): Promise<void> {
             scan.state = 'restoring'
             scan.current = undefined
             if (worker && (!previous || status.profile !== previous)) await stopWorker()
-            if (previous && !worker) await startWorker(previous)
+            if (previous && !worker) await launchWorker(previous)
             status.profile = selected
             scan.restoredProfile = previous
           }
@@ -434,6 +489,12 @@ export function scanZapretProfiles(): Promise<void> {
         throw error
       } finally {
         setZapretIsolation(false)
+      }
+      if (scan.state === 'done') {
+        scan.completedAt = Date.now()
+        scan.version = status.version
+        await patchAppConfig({ zapretSavedScan: scan })
+        status.savedScan = scan
       }
     } finally {
       scanController = undefined

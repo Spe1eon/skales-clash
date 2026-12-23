@@ -45,7 +45,21 @@ export default {
     scanHint: 'Задержка API отличается от пинга в голосовом канале. Низкая задержка не гарантирует стабильную работу Zapret. Если профиль не работает, попробуйте другой.',
     compact: 'Компактный режим',
     expand: 'Обычный режим',
-    autoUpdate: 'Автоматически обновлять Zapret',
+    profileCheck: 'Проверка профилей',
+    workingProfiles_one: '{{count}} рабочий профиль',
+    workingProfiles_few: '{{count}} рабочих профиля',
+    workingProfiles_many: '{{count}} рабочих профилей',
+    workingProfiles_other: '{{count}} рабочих профилей',
+    checkedAt: "Проверено {{date}}",
+    scanVersionChanged: "Проверка сделана на другой версии Flowseal.",
+    updateAvailable: "Доступен Zapret {{version}}",
+    currentVersion: "Установлен Flowseal {{version}}",
+    installVersion: "Установить {{version}}",
+    rollbackVersion: "Вернуться к {{version}}",
+    versionBusy: "Обновление Zapret…",
+    checkVersion: "Проверить обновления",
+    noUpdate: "Установлена последняя совместимая версия Zapret.",
+    versionRestart: "При смене версии работающий Zapret перезапустится.",
     disconnectToScan: 'Отключите VPN, чтобы проверить профили.',
     cancelScan: 'Остановить проверку',
     rescan: 'Проверить снова'
@@ -122,6 +136,8 @@ export default {
 
   pages: {
     home: {
+      unlimitedSubscription: 'Подписка без ограничений',
+      withoutVpn: 'Без VPN',
       connectVpn: 'Подключить VPN',
       disconnectVpn: 'Отключить VPN',
       addVpn: 'Добавьте профиль для подключения к VPN.',

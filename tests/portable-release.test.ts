@@ -58,6 +58,14 @@ describe('Windows portable updates', () => {
       )
     ).toBeUndefined()
   })
+  it('keeps test builds opt-in and upgrades them to the matching stable release', () => {
+    const test = { ...release('1.2.1-test.1'), prerelease: true }
+    expect(portableRelease([release('1.2.0'), test], '1.2.0')).toBeUndefined()
+    expect(portableRelease([release('1.2.0'), test], '1.2.1-test.1')).toBeUndefined()
+    expect(
+      portableRelease([release('1.2.0'), test, release('1.2.1')], '1.2.1-test.1')?.version
+    ).toBe('1.2.1')
+  })
   it('does not report success for an unusable release list', () => {
     expect(() => portableRelease([], '1.0.0')).toThrow()
   })

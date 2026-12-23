@@ -8,7 +8,7 @@
   }
   100% {
     opacity: 0;
-    transform: scale(1.42);
+    transform: scale(1.12, 1.34);
   }
 }
 
@@ -17,7 +17,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    border-radius: 50%;
+    border-radius: inherit;
     border: 1.5px solid var(--stroke-power-on);
     box-shadow: 0 0 12px color-mix(in srgb, var(--gradient-start-power-on) 28%, transparent);
     opacity: 0;

@@ -1,5 +1,6 @@
 import React from 'react'
 import { toast } from 'sonner'
+import { ZapretVersions } from './zapret-versions'
 import useSWR from 'swr'
 import {
   Select,
@@ -11,13 +12,7 @@ import {
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { Language, useLanguage } from '@renderer/hooks/use-language'
 import { platform } from '@renderer/utils/init'
-import {
-  checkAutoRun,
-  disableAutoRun,
-  enableAutoRun,
-  showTrayIcon,
-  getZapretStatus
-} from '@renderer/utils/ipc'
+import { checkAutoRun, disableAutoRun, enableAutoRun, showTrayIcon } from '@renderer/utils/ipc'
 import {
   Group,
   NumberInput,
@@ -46,7 +41,6 @@ const GeneralSection: React.FC = () => {
     autoLightweightMode = isMac ? 'status' : 'core',
     autoLightweightDelay = isMac ? 30 : 60
   } = appConfig || {}
-  const { data: zapret } = useSWR('zapret-status', getZapretStatus, { refreshInterval: 5000 })
   const [savingStartup, setSavingStartup] = React.useState(false)
   const {
     data: autoRun,
@@ -92,16 +86,9 @@ const GeneralSection: React.FC = () => {
           checked={autoCheckUpdate}
           onChange={(v) => patchAppConfig({ autoCheckUpdate: v })}
         />
-        {zapret?.available && (
-          <SwitchRow
-            id="auto-update-zapret"
-            label={t('zapret.autoUpdate')}
-            description={`Flowseal ${zapret.version ?? ''}${zapret.pendingVersion ? ' → ' + zapret.pendingVersion : ''}`}
-            checked={appConfig?.zapretAutoUpdate !== false}
-            onChange={(v) => patchAppConfig({ zapretAutoUpdate: v })}
-          />
-        )}
       </Group>
+
+      <ZapretVersions />
 
       <Group title={t('settings.general.startup')}>
         <SwitchRow

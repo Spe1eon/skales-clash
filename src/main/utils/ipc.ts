@@ -121,7 +121,9 @@ import {
   cancelZapretScan,
   checkZapretUpdate,
   getZapretStatus,
+  installZapretUpdate,
   prepareVpnConnection,
+  rollbackZapretUpdate,
   scanZapretProfiles,
   selectZapretProfile,
   startZapret,
@@ -163,6 +165,17 @@ export function registerIpcMainHandlers(): void {
     return clipboard.readText()
   })
   ipcMain.handle('getZapretStatus', ipcErrorWrapper(getZapretStatus))
+  ipcMain.handle('checkZapretUpdate', ipcErrorWrapper(checkZapretUpdate))
+  ipcMain.handle('installZapretUpdate', (event, version: string) => {
+    if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame)
+      return
+    return ipcErrorWrapper(installZapretUpdate)(version)
+  })
+  ipcMain.handle('rollbackZapretUpdate', (event) => {
+    if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame)
+      return
+    return ipcErrorWrapper(rollbackZapretUpdate)()
+  })
   ipcMain.handle('selectZapretProfile', (_event, profile: string) =>
     ipcErrorWrapper(selectZapretProfile)(profile)
   )
@@ -219,7 +232,6 @@ export function registerIpcMainHandlers(): void {
   ipcMain.handle('patchAppConfig', (_e, config) =>
     ipcErrorWrapper(async (patch: Partial<AppConfig>) => {
       await patchAppConfig(patch)
-      if (patch.zapretAutoUpdate) void checkZapretUpdate()
       if (patch.palette) safeSend(customTrayWindow, 'appConfigUpdated')
     })(config)
   )
