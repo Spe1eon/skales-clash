@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@renderer/components/ui/dialog'
-import { Power, Zap } from 'lucide-react'
+import { Power } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -132,12 +132,6 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
       className="flex flex-col gap-2.5 rounded-2xl border border-stroke bg-card px-4 py-3"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Zap
-          className={
-            enabled ? 'size-4 fill-current text-stroke-power-on' : 'size-4 text-muted-foreground'
-          }
-          aria-hidden="true"
-        />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold">Zapret</h2>
           <p

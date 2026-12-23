@@ -17,7 +17,6 @@ import { ZapretCard } from '@renderer/components/sider/zapret-card'
 import {
   InfinityIcon,
   Shield,
-  Server,
   PlusCircle,
   ChevronRight,
   Globe,
@@ -332,11 +331,10 @@ const Home: React.FC = () => {
                     type="button"
                     data-guide="home-group-selector"
                     onClick={() => navigate('/proxies', { state: { fromHome: true } })}
-                    className="flex h-10 w-full cursor-pointer items-center justify-between gap-2 bg-accent/35 px-4 text-sm font-semibold transition-colors hover:bg-accent"
+                    className="relative flex h-10 w-full cursor-pointer items-center justify-center bg-accent/35 px-10 text-sm font-semibold transition-colors hover:bg-accent"
                   >
-                    <Server className="size-4 shrink-0 text-muted-foreground" />
                     <span className="truncate">{firstGroup.now || firstGroup.name}</span>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                    <ChevronRight className="absolute right-4 size-4 text-muted-foreground" />
                   </button>
                 )}
 
@@ -352,9 +350,6 @@ const Home: React.FC = () => {
                             ;(e.target as HTMLImageElement).style.display = 'none'
                           }}
                         />
-                      )}
-                      {!currentProfile.logo && (
-                        <Shield className="size-5 shrink-0 text-muted-foreground" />
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-base font-semibold">
