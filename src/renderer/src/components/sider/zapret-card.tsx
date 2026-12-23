@@ -141,7 +141,7 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold">Zapret</h2>
           <p
-            className="flex items-center gap-1.5 truncate text-xs text-muted-foreground"
+            className="flex items-center gap-1.5 text-xs text-muted-foreground"
             role="status"
           >
             <span
@@ -153,7 +153,6 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
               }
             />
             {t(`zapret.${scanning ? 'scanning' : zapret.state}`)}
-            {runningProfile && ` · ${runningProfile.replace(/\.bat$/, '')}`}
           </p>
         </div>
         <Button
