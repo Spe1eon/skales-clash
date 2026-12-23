@@ -134,9 +134,7 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
       <div className="flex flex-wrap items-center gap-2">
         <Zap
           className={
-            enabled
-              ? 'size-4 fill-current text-emerald-600 dark:text-emerald-300'
-              : 'size-4 text-muted-foreground'
+            enabled ? 'size-4 fill-current text-stroke-power-on' : 'size-4 text-muted-foreground'
           }
           aria-hidden="true"
         />
@@ -150,7 +148,7 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
               aria-hidden="true"
               className={
                 enabled
-                  ? 'size-2 shrink-0 rounded-full bg-emerald-500 dark:bg-emerald-300'
+                  ? 'size-2 shrink-0 rounded-full bg-stroke-power-on'
                   : 'size-2 shrink-0 rounded-full bg-muted-foreground/60'
               }
             />
@@ -160,11 +158,12 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
         </div>
         <Button
           size="sm"
+          variant="ghost"
           aria-pressed={enabled}
           className={
             enabled
-              ? 'border border-emerald-500/50 bg-emerald-500/15 font-semibold text-emerald-800 hover:bg-emerald-500/25 dark:text-emerald-200'
-              : 'bg-blue-600 font-semibold text-white hover:bg-blue-700'
+              ? 'border border-stroke-power-on bg-map-surface bg-radial-[at_30%_45%] from-gradient-start-power-on/60 to-gradient-end-power-on/60 font-semibold text-white hover:brightness-110'
+              : 'border border-stroke-power-off bg-map-surface bg-radial-[at_30%_45%] from-gradient-start-power-off/50 to-gradient-end-power-off/50 font-semibold text-white hover:brightness-110'
           }
           disabled={pending || !profile}
           onClick={() => void change(active ? stopZapret : () => startZapret(profile))}
