@@ -30,7 +30,9 @@ try {
     # Hold a read lock from verification through extraction.
     $lock = [IO.File]::OpenRead($zip)
     try {
-        $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { $hash = [BitConverter]::ToString($sha.ComputeHash($lock)).Replace('-', '') }
+        finally { $sha.Dispose() }
         if ($hash -ne $env:SKALES_SHA256) { throw 'SHA-256 mismatch' }
         [IO.Compression.ZipFile]::ExtractToDirectory($zip, $next)
     } finally { $lock.Dispose() }
@@ -55,7 +57,7 @@ try {
     if (!$parent.WaitForExit(120000)) { throw 'Shutdown timed out' }
     if (![IO.File]::Exists((Join-Path $stage commit))) { throw 'Update interrupted' }
 } catch {
-    [IO.File]::WriteAllText((Join-Path $stage error), $_.Exception.Message)
+    [IO.File]::WriteAllText((Join-Path $stage error), ($_.Exception.Message + ' at line ' + $_.InvocationInfo.ScriptLineNumber))
     exit 1
 }
 

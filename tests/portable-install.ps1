@@ -16,7 +16,8 @@ foreach ($scenario in 'corrupt', 'locked', 'install') {
     Set-Content "$root/vulkan-1.dll" 'original'
     $sentinels = 'data/config.yaml', 'data/profiles.yaml', 'runtime/test.sys', 'custom.txt'
     foreach ($file in $sentinels) { Set-Content "$root/$file" $file }
-    $parent = Start-Process node.exe -ArgumentList '-e','setInterval(()=>{},1000)' -PassThru
+    Set-Content "$root/wait.cjs" 'setInterval(() => {}, 1000)'
+    $parent = Start-Process node.exe -WorkingDirectory $root -ArgumentList 'wait.cjs' -PassThru
     $lock = $null
     try {
         if ($scenario -eq 'locked') { $lock = [IO.File]::OpenRead("$root/vulkan-1.dll") }
@@ -39,14 +40,16 @@ foreach ($scenario in 'corrupt', 'locked', 'install') {
             Start-Sleep -Milliseconds 200
         }
         if ($scenario -eq 'corrupt') {
-            if ((Get-Content "$stage/error") -notmatch 'SHA-256 mismatch') { throw 'Bad digest accepted' }
+            if (Test-Path "$stage/ready") { throw 'Bad digest accepted' }
+            $reason = Get-Content "$stage/error" -Raw
+            if ($reason -notmatch 'SHA-256 mismatch') { throw "Preparation error: $reason" }
         } else {
             if ($helper.HasExited) { throw (Get-Content "$stage/error" -Raw) }
             if (!(Test-Path "$root/resources/old.txt")) { throw 'Replaced before exit' }
             Set-Content "$stage/commit" 'install'
             $parent.Kill()
             if (!$helper.WaitForExit(90000)) { throw 'Install timed out' }
-            if ($helper.ExitCode -ne 0 -or (Test-Path $stage)) { throw 'Failed swap or cleanup' }
+            if ($helper.ExitCode -ne 0 -or (Test-Path $stage)) { throw "Swap exit $($helper.ExitCode), stage left: $(Test-Path $stage)" }
         }
         foreach ($file in $sentinels) {
             if ((Get-Content "$root/$file") -ne $file) { throw "Changed $file" }
