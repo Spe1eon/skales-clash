@@ -20,6 +20,12 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+      - name: Build Windows updater
+        shell: pwsh
+        run: |
+          ./native/portable-updater/build.ps1
+          bun build tests/portable-parent.ts --target=node --outfile=test-parent.cjs --format=cjs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Restore Windows runtime resources
         shell: pwsh
         run: |
@@ -73,12 +79,6 @@ jobs:
             echo "::error::$error"
             exit 1
           fi
-      - name: Build Windows updater
-        shell: pwsh
-        run: |
-          ./native/portable-updater/build.ps1
-          bun build tests/portable-parent.ts --target=node --outfile=test-parent.cjs --format=cjs
-          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Build Windows executable
         shell: bash
         run: |
