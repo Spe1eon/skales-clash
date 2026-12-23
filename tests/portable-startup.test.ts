@@ -15,11 +15,14 @@ it.runIf(
     const name = 'Skales-Clash-test-' + randomUUID()
     const exe = join(tmpdir(), "Тест & user's folder", 'Skales Clash.exe')
     try {
+      expect(await portableStartup('check', exe, name)).toBe(false)
+      expect(await portableStartup('enable', exe, name)).toBe(true)
       expect(await portableStartup('enable', exe, name)).toBe(true)
       expect(await portableStartup('check', exe, name)).toBe(true)
       expect(await portableStartup('check', join(tmpdir(), 'Skales Clash.exe'), name)).toBe(false)
     } finally {
       expect(await portableStartup('disable', exe, name)).toBe(false)
+      expect(await portableStartup('check', exe, name)).toBe(false)
     }
   },
   120000

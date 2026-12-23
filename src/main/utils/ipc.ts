@@ -162,7 +162,7 @@ export function registerIpcMainHandlers(): void {
   })
   ipcMain.handle('getZapretStatus', ipcErrorWrapper(getZapretStatus))
   ipcMain.handle('startZapret', (_event, profile: string) => ipcErrorWrapper(startZapret)(profile))
-  ipcMain.handle('stopZapret', ipcErrorWrapper(stopZapret))
+  ipcMain.handle('stopZapret', ipcErrorWrapper(() => stopZapret('user')))
   ipcMain.handle('prepareVpnConnection', ipcErrorWrapper(prepareVpnConnection))
   ipcMain.handle('scanZapretProfiles', ipcErrorWrapper(scanZapretProfiles))
   ipcMain.handle('cancelZapretScan', ipcErrorWrapper(cancelZapretScan))

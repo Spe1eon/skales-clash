@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@renderer/components/ui/dialog'
-import { Zap } from 'lucide-react'
+import { Power, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -95,7 +95,8 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
   const active = zapret.state === 'running'
   const scan = zapret.scan
   const scanning = scan?.state === 'running' || scan?.state === 'restoring'
-  const runningProfile = active && !scanning ? zapret.profile : undefined
+  const enabled = active && !scanning
+  const runningProfile = enabled ? zapret.profile : undefined
   const profile =
     runningProfile ??
     (selected && zapret.profiles.includes(selected) ? selected : zapret.profiles[0])
@@ -131,21 +132,45 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
       className="flex flex-col gap-2.5 rounded-2xl border border-stroke bg-card px-4 py-3"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Zap className="size-4 text-muted-foreground" aria-hidden="true" />
+        <Zap
+          className={
+            enabled
+              ? 'size-4 fill-current text-emerald-600 dark:text-emerald-300'
+              : 'size-4 text-muted-foreground'
+          }
+          aria-hidden="true"
+        />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold">Zapret</h2>
-          <p className="truncate text-xs text-muted-foreground" role="status">
+          <p
+            className="flex items-center gap-1.5 truncate text-xs text-muted-foreground"
+            role="status"
+          >
+            <span
+              aria-hidden="true"
+              className={
+                enabled
+                  ? 'size-2 shrink-0 rounded-full bg-emerald-500 dark:bg-emerald-300'
+                  : 'size-2 shrink-0 rounded-full bg-muted-foreground/60'
+              }
+            />
             {t(`zapret.${scanning ? 'scanning' : zapret.state}`)}
             {runningProfile && ` · ${runningProfile.replace(/\.bat$/, '')}`}
           </p>
         </div>
         <Button
           size="sm"
-          variant="outline"
+          aria-pressed={enabled}
+          className={
+            enabled
+              ? 'border border-emerald-500/50 bg-emerald-500/15 font-semibold text-emerald-800 hover:bg-emerald-500/25 dark:text-emerald-200'
+              : 'bg-blue-600 font-semibold text-white hover:bg-blue-700'
+          }
           disabled={pending || !profile}
           onClick={() => void change(active ? stopZapret : () => startZapret(profile))}
         >
-          {t(active ? 'zapret.stop' : 'zapret.start')}
+          <Power aria-hidden="true" />
+          {t(enabled ? 'zapret.stop' : 'zapret.start')}
         </Button>
         <Button
           size="sm"
@@ -188,6 +213,11 @@ export function ZapretCard({ hasProfiles }: { hasProfiles: boolean }): React.JSX
               {t(vpnActive ? 'zapret.disconnectToScan' : 'zapret.scanDescription')}
             </DialogDescription>
           </DialogHeader>
+          {(!vpnActive || scan) && (
+            <p className="rounded-lg bg-accent/50 px-3 py-2 text-sm text-foreground">
+              {t('zapret.scanHint')}
+            </p>
+          )}
           {scan && (
             <ZapretScanPanel
               scan={scan}

@@ -19,7 +19,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'fs'
 import { exeDir, isPortable, taskDir } from './utils/dirs'
 import { declineElevation, ELEVATION_DECLINED_ARG } from './utils/elevation'
 import { t } from './utils/i18n'
-import { stopZapret } from './sys/zapret'
+import { restoreZapret, stopZapret } from './sys/zapret'
 import { isZapretEdition } from './sys/zapret-isolation'
 import {
   cancelLightweightMode,
@@ -274,6 +274,7 @@ app.whenReady().then(async () => {
     }
   }
 
+  if (!isQuitting) void restoreZapret(appConfig.zapretResumeProfile)
   const createWindowPromise = createWindow(appConfig, getDeepLinkFromArgs(process.argv))
 
   let coreStarted = false

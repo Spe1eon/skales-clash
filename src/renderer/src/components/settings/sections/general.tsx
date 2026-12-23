@@ -92,7 +92,13 @@ const GeneralSection: React.FC = () => {
           id="auto-start"
           label={t('settings.general.autoStart')}
           checked={!startupError && !!autoRun}
-          description={startupError ? String(startupError) : undefined}
+          description={
+            startupError
+              ? String(startupError)
+              : platform === 'win32'
+                ? t('settings.general.taskLocation')
+                : undefined
+          }
           switchDisabled={savingStartup || (autoRun === undefined && !startupError)}
           onChange={async (v) => {
             setSavingStartup(true)

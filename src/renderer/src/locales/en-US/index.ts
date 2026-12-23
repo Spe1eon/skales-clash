@@ -41,7 +41,8 @@ export default {
     stopping: 'Stopping…',
     scanning: 'Scanning profiles',
     checkProfiles: 'Check profiles',
-    scanDescription: 'Measures Discord API response time. Selecting a profile while Zapret is running restarts it immediately.',
+    scanDescription: 'Measures Discord API response time after connecting. Voice channel latency may differ.',
+    scanHint: 'Low latency does not guarantee a reliable connection. If a profile fails, try another one. Changing the profile restarts Zapret if it is running.',
     disconnectToScan: 'Disconnect the VPN to check profiles.',
     cancelScan: 'Stop scan',
     rescan: 'Check again'
@@ -463,6 +464,7 @@ export default {
       language: 'Language',
       checkUpdates: 'Check for updates automatically',
       startup: 'Startup',
+      taskLocation: 'Windows Task Scheduler → Task Scheduler Library → skales-clash',
       autoStart: 'Launch at login',
       silentStart: 'Launch without a window',
       background: 'In the background',

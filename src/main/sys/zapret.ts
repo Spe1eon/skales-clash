@@ -6,7 +6,7 @@ import { createInterface } from 'readline'
 import { promisify } from 'util'
 import type { ZapretCheck, ZapretScan, ZapretStatus } from '../../shared/zapret'
 import { get } from 'https'
-import { getAppConfig } from '../config/app'
+import { getAppConfig, patchAppConfig } from '../config/app'
 import { getControledMihomoConfig } from '../config/controledMihomo'
 import { mihomoConfig } from '../core/mihomoApi'
 import { getCoreState } from '../core/status'
@@ -170,32 +170,51 @@ async function stopWorker(): Promise<void> {
   setZapretIsolation(isScanning())
 }
 
+// Only explicit user actions change the desired state. Scans and shutdown
+// temporarily stop workers and must leave the saved profile alone.
 export function startZapret(profile: string): Promise<void> {
   return enqueue(async () => {
     const { available, profiles, state, profile: previous } = await getZapretStatus()
     if (!available || !profiles.includes(profile)) throw new Error('Профиль Zapret недоступен.')
-    if (state !== 'running') return startWorker(profile)
-    if (previous === profile) return
-    await stopWorker()
+    if (state !== 'running') await startWorker(profile)
+    else if (previous !== profile) {
+      await stopWorker()
+      try {
+        await startWorker(profile)
+      } catch (error) {
+        if (previous) await startWorker(previous).catch(console.error)
+        throw new Error(
+          `${error instanceof Error ? error.message : String(error)}${status.state === 'running' ? ' Предыдущий профиль восстановлен.' : ''}`,
+          { cause: error }
+        )
+      }
+    }
+    await patchAppConfig({ zapretResumeProfile: profile })
+  })
+}
+
+export function restoreZapret(profile?: string | null): Promise<void> {
+  if (!isZapretEdition || !profile) return Promise.resolve()
+  return enqueue(async () => {
     try {
       await startWorker(profile)
     } catch (error) {
-      if (previous) {
-        await startWorker(previous).catch(console.error)
-      }
-      throw new Error(
-        `${error instanceof Error ? error.message : String(error)}${status.state === 'running' ? ' Предыдущий профиль восстановлен.' : ''}`,
-        { cause: error }
-      )
+      status.error =
+        'Не удалось восстановить Zapret. ' +
+        (error instanceof Error ? error.message : String(error))
     }
   })
 }
 
-export function stopZapret(): Promise<void> {
+export function stopZapret(reason: 'shutdown' | 'user' = 'shutdown'): Promise<void> {
   scanController?.abort()
   return enqueue(async () => {
     await stopWorker()
-    await releaseDriver()
+    try {
+      if (reason === 'user') await patchAppConfig({ zapretResumeProfile: null })
+    } finally {
+      await releaseDriver()
+    }
   })
 }
 
@@ -207,15 +226,26 @@ export function prepareVpnConnection(): Promise<void> {
 
 function discordApi(signal?: AbortSignal): Promise<number | null> {
   return new Promise((resolve) => {
-    const started = Date.now()
+    // Keep the timeout for the whole connection, but measure only the HTTP
+    // exchange after DNS, TCP and TLS setup. This is not a voice server RTT.
+    let started: number | undefined
     const request = get(
       'https://discord.com/api/v10/gateway',
       { agent: false, signal },
       (response) => {
         response.resume()
-        resolve(response.statusCode === 200 ? Date.now() - started : null)
+        resolve(
+          response.statusCode === 200 && started !== undefined
+            ? Math.round(performance.now() - started)
+            : null
+        )
       }
     )
+    request.once('socket', (socket) => {
+      socket.once('secureConnect', () => {
+        started = performance.now()
+      })
+    })
     const timeout = setTimeout(() => request.destroy(), 5000)
     request.once('close', () => {
       clearTimeout(timeout)

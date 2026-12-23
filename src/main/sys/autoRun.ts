@@ -96,7 +96,6 @@ export async function checkAutoRun(): Promise<boolean> {
 export async function enableAutoRun(): Promise<void> {
   if (isZapretEdition) {
     await portableStartup('enable', exePath())
-    app.setLoginItemSettings({ openAtLogin: false })
     return
   }
   if (process.platform === 'win32' && (await autoRunUnelevated())) {
@@ -153,7 +152,6 @@ Categories=Utility;
 export async function disableAutoRun(): Promise<void> {
   if (isZapretEdition) {
     await portableStartup('disable', exePath())
-    app.setLoginItemSettings({ openAtLogin: false })
     return
   }
   if (process.platform === 'win32') {

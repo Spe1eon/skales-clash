@@ -37,6 +37,7 @@ try {
   await profileMenu.selectOption('general (ALT).bat')
   await zapret.getByRole('button', { name: 'Start Zapret' }).click()
   await zapret.getByText('Running · general (ALT)', { exact: true }).waitFor()
+  await zapret.getByRole('button', { name: 'Stop Zapret', pressed: true }).waitFor()
   await profileMenu.selectOption('general.bat')
   await zapret.getByText('Running · general', { exact: true }).waitFor()
   await zapret.getByText('Running').waitFor()
@@ -44,6 +45,8 @@ try {
   await zapret.getByText('Off', { exact: false }).waitFor()
   await zapret.getByRole('button', { name: 'Check profiles' }).click()
   const scanDialog = page.getByRole('dialog')
+  await scanDialog.getByText(/Voice channel latency/).waitFor()
+  await scanDialog.getByText(/Low latency does not guarantee/).waitFor()
   await scanDialog.getByText('45 ms').waitFor()
   assert.deepEqual(
     await scanDialog
