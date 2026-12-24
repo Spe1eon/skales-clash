@@ -303,7 +303,7 @@ const Home: React.FC = () => {
                           ? 'size-2 shrink-0 rounded-full bg-success'
                           : loading
                             ? 'size-2 shrink-0 rounded-full bg-muted-foreground'
-                            : 'size-2 shrink-0 rounded-full bg-red-600 dark:bg-red-400'
+                            : 'size-2 shrink-0 rounded-full bg-red-600/80 dark:bg-red-400/75'
                       }
                     />
                     <span>{status}</span>
@@ -322,7 +322,7 @@ const Home: React.FC = () => {
                   className={`relative border font-semibold ${
                     isSelected || connecting
                       ? 'border-stroke-power-on bg-gradient-end-power-on/65 text-white hover:bg-gradient-end-power-on/80'
-                      : 'border-red-500/80 bg-red-800 text-white hover:bg-red-700'
+                      : 'border-red-500/35 bg-red-500/10 text-foreground hover:bg-red-500/15'
                   } ${connecting ? 'vpn-connecting' : ''}`}
                 >
                   {(connecting || isSelected) && (
