@@ -176,8 +176,7 @@ const Home: React.FC = () => {
   const trafficTotal = subscription?.total ?? 0
   const trafficRemaining = trafficTotal > 0 ? trafficTotal - trafficUsed : 0
   const expireTimestamp = subscription?.expire ?? 0
-  const expireDate =
-    expireTimestamp > 0 ? dayjs.unix(expireTimestamp).format('L') : t('pages.home.never')
+  const expireDate = expireTimestamp > 0 ? dayjs.unix(expireTimestamp).format('L') : ''
 
   // Re-evaluate the countdown while the window stays open so the notice appears on time
   const [, refreshExpiry] = useReducer((tick: number) => tick + 1, 0)
@@ -302,7 +301,9 @@ const Home: React.FC = () => {
                       className={
                         isSelected
                           ? 'size-2 shrink-0 rounded-full bg-success'
-                          : 'size-2 shrink-0 rounded-full bg-muted-foreground'
+                          : loading
+                            ? 'size-2 shrink-0 rounded-full bg-muted-foreground'
+                            : 'size-2 shrink-0 rounded-full bg-destructive'
                       }
                     />
                     <span>{status}</span>
@@ -313,11 +314,16 @@ const Home: React.FC = () => {
                 </div>
                 <Button
                   size="sm"
-                  variant="ghost"
+                  variant={isSelected || connecting ? 'ghost' : 'destructive'}
+                  aria-pressed={isSelected}
                   disabled={isDisabled}
                   onClick={() => (coreProblem ? reopenCoreError() : onValueChange(!isSelected))}
                   data-guide="home-power-toggle"
-                  className={`relative border border-stroke-power-on bg-gradient-end-power-on/65 font-semibold text-white hover:bg-gradient-end-power-on/80 ${connecting ? 'vpn-connecting' : ''}`}
+                  className={`relative border font-semibold ${
+                    isSelected || connecting
+                      ? 'border-stroke-power-on bg-gradient-end-power-on/65 text-white hover:bg-gradient-end-power-on/80'
+                      : 'border-destructive/70'
+                  } ${connecting ? 'vpn-connecting' : ''}`}
                 >
                   {(connecting || isSelected) && (
                     <>
@@ -350,63 +356,56 @@ const Home: React.FC = () => {
               )}
               {(controledMihomoConfig?.mode ?? 'rule') === 'rule' && <ServiceSelectors />}
               {currentProfile && (
-                <details className="group">
-                  <summary
-                    data-guide="home-profile-header"
-                    className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-b-2xl px-4 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&::-webkit-details-marker]:hidden"
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      {subscription && trafficTotal <= 0 && expireTimestamp <= 0
-                        ? t('pages.home.unlimitedSubscription')
-                        : currentProfile.name}
+                <div data-guide="home-profile-header" className="space-y-1 px-4 py-2.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                      {currentProfile.name}
                     </span>
-                    <ChevronRight
-                      className="size-4 shrink-0 group-open:rotate-90"
-                      aria-hidden="true"
-                    />
-                  </summary>
-                  <div className="border-t border-stroke px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                        {currentProfile.name}
-                      </span>
-                      {showConnectedTimer && <TrafficTotals />}
-                      {currentProfile.type === 'remote' && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t('common.update')}
-                          onClick={handleUpdateProfile}
-                          disabled={updating}
-                        >
-                          <RefreshCcw className={updating ? 'animate-spin' : undefined} />
-                        </Button>
-                      )}
-                    </div>
-                    {currentProfile.announce && (
-                      <div
-                        data-guide="home-profile-announce"
-                        className="mt-1 whitespace-pre-line text-xs text-muted-foreground"
+                    {showConnectedTimer && <TrafficTotals />}
+                    {currentProfile.type === 'remote' && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t('common.update')}
+                        onClick={handleUpdateProfile}
+                        disabled={updating}
                       >
-                        {currentProfile.announce}
-                      </div>
-                    )}
-                    {subscription && (
-                      <div className="mt-2 grid grid-cols-2 gap-3 text-xs text-muted-foreground">
-                        <span>
-                          {t('pages.home.trafficRemaining')}{' '}
-                          <strong className="text-foreground">
-                            {trafficTotal > 0 ? formatBytes(trafficRemaining) : '∞'}
-                          </strong>
-                        </span>
-                        <span>
-                          {t('pages.home.expires')}{' '}
-                          <strong className="text-foreground">{expireDate}</strong>
-                        </span>
-                      </div>
+                        <RefreshCcw className={updating ? 'animate-spin' : undefined} />
+                      </Button>
                     )}
                   </div>
-                </details>
+                  {currentProfile.announce && (
+                    <div
+                      data-guide="home-profile-announce"
+                      className="whitespace-pre-line text-xs text-muted-foreground"
+                    >
+                      {currentProfile.announce}
+                    </div>
+                  )}
+                  {subscription && (
+                    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      {trafficTotal <= 0 && expireTimestamp <= 0 ? (
+                        <span>{t('pages.home.unlimitedSubscription')}</span>
+                      ) : (
+                        <>
+                          {trafficTotal > 0 ? (
+                            <span>
+                              {t('pages.home.trafficRemaining')}{' '}
+                              <strong className="text-foreground">
+                                {formatBytes(trafficRemaining)}
+                              </strong>
+                            </span>
+                          ) : (
+                            <span>{t('pages.home.unlimitedTraffic')}</span>
+                          )}
+                          {expireTimestamp > 0 && (
+                            <span>{t('pages.home.subscriptionUntil', { date: expireDate })}</span>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
               {subscription && showExpiryNotice && (
                 <div role="status" className="px-4 py-3">

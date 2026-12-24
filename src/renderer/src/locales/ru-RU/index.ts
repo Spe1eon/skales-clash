@@ -136,6 +136,8 @@ export default {
 
   pages: {
     home: {
+      unlimitedTraffic: 'Трафик без ограничений',
+      subscriptionUntil: 'Подписка до {{date}}',
       unlimitedSubscription: 'Подписка без ограничений',
       withoutVpn: 'Без VPN',
       connectVpn: 'Подключить VPN',

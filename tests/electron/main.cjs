@@ -73,6 +73,11 @@ ipcMain.handle('disableAutoRun', () => {
   autoRun = false
 })
 ipcMain.handle('patchAppConfig', (_, patch) => Object.assign(responses.getAppConfig, patch))
+ipcMain.handle('prepareVpnConnection', () => {})
+ipcMain.handle('patchControledMihomoConfig', (_, patch) =>
+  Object.assign(responses.getControledMihomoConfig, patch)
+)
+ipcMain.handle('updateTrayIcon', () => {})
 ipcMain.handle('checkUpdate', () => ({
   version: '1.0.1',
   changelog: 'Portable release',
@@ -128,7 +133,7 @@ ipcMain.handle('scanZapretProfiles', () => {
 ipcMain.handle('readSubscriptionClipboard', () => 'https://example.test/subscription')
 let win
 ipcMain.on('compact-home', (_event, compact) => {
-  win.setContentSize(...(compact ? [440,530] : [800,700]))
+  win.setContentSize(...(compact ? [440, 530] : [720, 600]))
 })
 globalThis.closedIds = []
 ipcMain.handle('mihomoCloseConnection', (_, id) => {

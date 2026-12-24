@@ -121,7 +121,9 @@ export function ZapretCard(): React.JSX.Element | null {
               className={
                 enabled
                   ? 'size-2 shrink-0 rounded-full bg-success'
-                  : 'size-2 shrink-0 rounded-full bg-muted-foreground'
+                  : pending
+                    ? 'size-2 shrink-0 rounded-full bg-muted-foreground'
+                    : 'size-2 shrink-0 rounded-full bg-destructive'
               }
             />
             {t(`zapret.${scanning ? 'scanning' : zapret.state}`)}
@@ -129,12 +131,12 @@ export function ZapretCard(): React.JSX.Element | null {
         </div>
         <Button
           size="sm"
-          variant="ghost"
+          variant={active || zapret.state === 'starting' ? 'ghost' : 'destructive'}
           aria-pressed={enabled}
           className={
-            enabled
+            active || zapret.state === 'starting'
               ? 'border border-stroke-power-on bg-map-surface bg-radial-[at_30%_45%] from-gradient-start-power-on/60 to-gradient-end-power-on/60 font-semibold text-white hover:brightness-110'
-              : 'border border-stroke-power-off bg-map-surface bg-radial-[at_30%_45%] from-gradient-start-power-off/50 to-gradient-end-power-off/50 font-semibold text-white hover:brightness-110'
+              : 'border border-destructive/70 font-semibold'
           }
           disabled={pending || !profile}
           onClick={() => void change(active ? stopZapret : () => startZapret(profile))}

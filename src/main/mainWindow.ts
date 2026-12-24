@@ -237,11 +237,14 @@ async function buildWindow(appConfig?: AppConfig): Promise<BrowserWindow> {
   const config = appConfig ?? (await getAppConfig())
   const { useWindowFrame = false } = config
 
+  const defaultWidth = 720
+  const defaultHeight = 600
+
   const [mainWindowState] = await Promise.all([
     Promise.resolve(
       windowStateKeeper({
-        defaultWidth: 800,
-        defaultHeight: 700,
+        defaultWidth,
+        defaultHeight,
         file: 'window-state.json'
       })
     ),
@@ -250,8 +253,8 @@ async function buildWindow(appConfig?: AppConfig): Promise<BrowserWindow> {
       : Promise.resolve(Menu.setApplicationMenu(null))
   ])
   const win = new BrowserWindow({
-    minWidth: 800,
-    minHeight: 600,
+    minWidth: defaultWidth,
+    minHeight: defaultHeight,
     width: mainWindowState.width,
     height: mainWindowState.height,
     x: mainWindowState.x,
@@ -291,7 +294,7 @@ async function buildWindow(appConfig?: AppConfig): Promise<BrowserWindow> {
       win.setMinimumSize(420, 470)
       win.setContentSize(440, 530)
     } else if (previous) {
-      win.setMinimumSize(800, 600)
+      win.setMinimumSize(defaultWidth, defaultHeight)
       win.setBounds(previous.bounds)
       if (windowStateRestored) mainWindowState.manage(win)
       if (previous.maximized) win.maximize()
