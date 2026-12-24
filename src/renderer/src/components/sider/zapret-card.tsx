@@ -6,6 +6,7 @@ import {
   startZapret,
   stopZapret
 } from '@renderer/utils/ipc'
+import { cn } from '@renderer/lib/utils'
 import { useAppConfig } from '@renderer/hooks/use-app-config'
 import { useControledMihomoConfig } from '@renderer/hooks/use-controled-mihomo-config'
 import { isConnectionOn } from '@renderer/utils/connection'
@@ -32,6 +33,7 @@ const profileKey = 'zapret.selectedProfile'
 export function ZapretCard(): React.JSX.Element | null {
   const { t, i18n } = useTranslation()
   const { appConfig } = useAppConfig()
+  const compact = !!appConfig?.compactHome
   const { controledMihomoConfig } = useControledMihomoConfig()
   const vpnActive = isConnectionOn(appConfig, controledMihomoConfig)
   const {
@@ -112,7 +114,7 @@ export function ZapretCard(): React.JSX.Element | null {
       aria-label="Zapret"
       className="divide-y divide-stroke rounded-2xl border border-stroke bg-card"
     >
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+      <div className={cn('flex flex-wrap items-center gap-2 px-4', compact ? 'py-2' : 'py-3')}>
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold">Zapret</h2>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
@@ -144,10 +146,15 @@ export function ZapretCard(): React.JSX.Element | null {
           {t(active ? 'zapret.stop' : 'zapret.start')}
         </Button>
       </div>
-      <label className="flex min-h-9 items-center justify-between gap-3 px-4 py-1 text-sm text-muted-foreground">
+      <label
+        className={cn(
+          'flex items-center justify-between gap-3 px-4 py-1 text-sm text-muted-foreground',
+          compact ? 'min-h-8' : 'min-h-9'
+        )}
+      >
         <span className="shrink-0">{t('zapret.profile')}</span>
         <select
-          className={selectStyle}
+          className={cn(selectStyle, compact && 'h-6')}
           value={profile}
           disabled={pending || !profile}
           onChange={(event) => chooseProfile(event.target.value)}
@@ -161,7 +168,10 @@ export function ZapretCard(): React.JSX.Element | null {
       </label>
       <button
         type="button"
-        className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-b-2xl px-4 py-2 text-left text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60"
+        className={cn(
+          'flex w-full cursor-pointer items-center gap-2 rounded-b-2xl px-4 text-left text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-60',
+          compact ? 'min-h-8 py-1.5' : 'min-h-10 py-2'
+        )}
         disabled={!zapret.profiles.length}
         onClick={() => {
           setDialogOpen(true)

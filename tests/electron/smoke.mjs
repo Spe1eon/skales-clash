@@ -171,7 +171,20 @@ try {
   await page.getByRole('button', {name:'Compact mode'}).click()
   await page.waitForFunction(() => innerWidth === 440 && innerHeight === 530)
   await zapret.getByRole('button', {name:'Stop Zapret'}).waitFor()
+  await vpnOff.click()
+  await vpnOn.waitFor()
+  await page.locator('[data-guide="home-profile-announce"]').waitFor()
+  await page.waitForFunction(() => {
+    const content = document.querySelector('.content')
+    const support = document.querySelector('[data-guide="home-support-link"]')
+    return content && support &&
+      content.scrollHeight === content.clientHeight &&
+      support.getBoundingClientRect().bottom <= innerHeight &&
+      getComputedStyle(content).scrollbarWidth === 'none'
+  })
   await page.screenshot({ path: join(output, 'compact.png') })
+  await vpnOn.click()
+  await vpnOff.waitFor()
   await page.getByRole('button', {name:'Full mode'}).click()
   await page.waitForFunction(() => innerWidth === 720 && innerHeight === 600)
   await page.evaluate(() => {

@@ -31,6 +31,7 @@ import {
 import { SiTelegram } from 'react-icons/si'
 import ImportProfileModal from '@renderer/components/profiles/import-profile-modal'
 import { Spinner } from '@renderer/components/ui/spinner'
+import { cn } from '@renderer/lib/utils'
 import { calcTraffic } from '@renderer/utils/calc'
 import { useTrafficStore } from '@renderer/store/traffic-store'
 import { reopenCoreError, useCoreLifecycleStore } from '@renderer/store/core-lifecycle-store'
@@ -246,6 +247,7 @@ const Home: React.FC = () => {
 
   return (
     <BasePage
+      contentClassName={compact ? '[scrollbar-width:none]' : undefined}
       header={
         <button
           type="button"
@@ -259,8 +261,13 @@ const Home: React.FC = () => {
         </button>
       }
     >
-      <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col gap-3 px-4 pt-3 pb-2">
-        <div className={compact ? 'my-auto grid gap-3' : 'my-auto grid gap-5'}>
+      <div
+        className={cn(
+          'mx-auto flex min-h-full w-full max-w-[560px] flex-col px-4',
+          compact ? 'gap-2 py-2' : 'gap-3 pt-3 pb-2'
+        )}
+      >
+        <div className={compact ? 'my-auto grid gap-2.5' : 'my-auto grid gap-5'}>
           {!hasProfiles ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-stroke bg-card p-6 text-center">
               <Shield className="size-8 text-muted-foreground" />
@@ -290,7 +297,12 @@ const Home: React.FC = () => {
               data-guide="home-connection"
               className="divide-y divide-stroke rounded-2xl border border-stroke bg-card"
             >
-              <div className="flex items-center justify-between gap-2 px-4 py-3">
+              <div
+                className={cn(
+                  'flex items-center justify-between gap-2 px-4',
+                  compact ? 'py-2' : 'py-3'
+                )}
+              >
                 <div className="min-w-0">
                   <h2 className="text-base font-semibold">VPN</h2>
                   <div
@@ -342,7 +354,10 @@ const Home: React.FC = () => {
                   type="button"
                   data-guide="home-group-selector"
                   onClick={() => navigate('/proxies', { state: { fromHome: true } })}
-                  className="flex min-h-10 w-full cursor-pointer items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors hover:bg-accent"
+                  className={cn(
+                    'flex w-full cursor-pointer items-center gap-2 px-4 text-sm font-semibold transition-colors hover:bg-accent',
+                    compact ? 'min-h-8 py-1.5' : 'min-h-10 py-2'
+                  )}
                 >
                   <span className="min-w-0 flex-1 truncate text-left">
                     {firstGroup.now || firstGroup.name}
@@ -354,9 +369,14 @@ const Home: React.FC = () => {
                   />
                 </button>
               )}
-              {(controledMihomoConfig?.mode ?? 'rule') === 'rule' && <ServiceSelectors />}
+              {(controledMihomoConfig?.mode ?? 'rule') === 'rule' && (
+                <ServiceSelectors compact={compact} />
+              )}
               {currentProfile && (
-                <div data-guide="home-profile-header" className="space-y-1 px-4 py-2.5">
+                <div
+                  data-guide="home-profile-header"
+                  className={cn('space-y-1 px-4', compact ? 'py-1.5' : 'py-2.5')}
+                >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                       {currentProfile.name}

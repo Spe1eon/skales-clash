@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { cn } from '@renderer/lib/utils'
 import { useGroups } from '@renderer/hooks/use-groups'
 import { useSelectProxy } from '@renderer/hooks/use-select-proxy'
 
-export function ServiceSelectors(): React.JSX.Element | null {
+export function ServiceSelectors({ compact }: { compact: boolean }): React.JSX.Element | null {
   const { groups } = useGroups()
   const { t } = useTranslation()
   const selectProxy = useSelectProxy()
@@ -21,11 +22,17 @@ export function ServiceSelectors(): React.JSX.Element | null {
       {services.map((group) => (
         <label
           key={group.name}
-          className="flex min-h-9 items-center justify-between gap-3 px-4 py-1 text-sm text-muted-foreground"
+          className={cn(
+            'flex items-center justify-between gap-3 px-4 py-1 text-sm text-muted-foreground',
+            compact ? 'min-h-8' : 'min-h-9'
+          )}
         >
           {/discord/i.test(group.name) ? 'Discord' : 'YouTube'}
           <select
-            className="h-7 min-w-0 max-w-[65%] cursor-pointer rounded-md bg-card text-right text-xs text-foreground disabled:opacity-60"
+            className={cn(
+              'min-w-0 max-w-[65%] cursor-pointer rounded-md bg-card text-right text-xs text-foreground disabled:opacity-60',
+              compact ? 'h-6' : 'h-7'
+            )}
             value={group.now}
             disabled={saving}
             onChange={(event) => {
