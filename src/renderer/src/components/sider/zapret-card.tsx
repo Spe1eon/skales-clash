@@ -123,7 +123,7 @@ export function ZapretCard(): React.JSX.Element | null {
                   ? 'size-2 shrink-0 rounded-full bg-success'
                   : pending
                     ? 'size-2 shrink-0 rounded-full bg-muted-foreground'
-                    : 'size-2 shrink-0 rounded-full bg-destructive'
+                    : 'size-2 shrink-0 rounded-full bg-red-600 dark:bg-red-400'
               }
             />
             {t(`zapret.${scanning ? 'scanning' : zapret.state}`)}
@@ -136,7 +136,7 @@ export function ZapretCard(): React.JSX.Element | null {
           className={
             active || zapret.state === 'starting'
               ? 'border border-stroke-power-on bg-map-surface bg-radial-[at_30%_45%] from-gradient-start-power-on/60 to-gradient-end-power-on/60 font-semibold text-white hover:brightness-110'
-              : 'border border-destructive/70 font-semibold'
+              : 'border border-red-500/80 bg-red-800 text-white hover:bg-red-700 font-semibold'
           }
           disabled={pending || !profile}
           onClick={() => void change(active ? stopZapret : () => startZapret(profile))}
