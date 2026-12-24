@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-const MOBILE_BREAKPOINT = 768
+const MOBILE_BREAKPOINT = 640
 
 function subscribe(onChange: () => void): () => void {
   const query = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
