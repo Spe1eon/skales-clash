@@ -10,16 +10,19 @@ export function ServiceSelectors({ compact }: { compact: boolean }): React.JSX.E
   const { t } = useTranslation()
   const selectProxy = useSelectProxy()
   const [saving, setSaving] = useState(false)
-  const services = groups?.filter(
-    (group) =>
-      group.type === 'Selector' &&
-      /^[^a-z0-9]*(discord|youtube)$/i.test(group.name.trim()) &&
-      group.all.length > 0
-  )
+  const services = groups?.flatMap((group) => {
+    if (group.type !== 'Selector' || !group.all.length) return []
+    const match = group.name.trim().match(/^[^\p{L}\p{N}]*(discord|youtube|игры|games)$/iu)
+    if (!match) return []
+    const name = match[1].toLowerCase()
+    const label =
+      name === 'discord' ? 'Discord' : name === 'youtube' ? 'YouTube' : t('pages.home.games')
+    return [{ group, label }]
+  })
   if (!services?.length) return null
   return (
     <div className="divide-y divide-stroke">
-      {services.map((group) => (
+      {services.map(({ group, label }) => (
         <label
           key={group.name}
           className={cn(
@@ -27,7 +30,7 @@ export function ServiceSelectors({ compact }: { compact: boolean }): React.JSX.E
             compact ? 'min-h-8' : 'min-h-9'
           )}
         >
-          {/discord/i.test(group.name) ? 'Discord' : 'YouTube'}
+          {label}
           <select
             className={cn(
               'min-w-0 max-w-[65%] cursor-pointer rounded-md bg-card text-right text-xs text-foreground disabled:opacity-60',

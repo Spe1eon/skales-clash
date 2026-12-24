@@ -2,8 +2,6 @@ interface Selector {
   name: string
   type: string
   proxies?: string[]
-  hidden?: boolean
-  'include-all'?: boolean
 }
 
 // Adapt older Skales subscriptions at runtime. Other profiles and the source YAML
@@ -20,12 +18,6 @@ export function applyServiceRoutes(profile: {
 
   for (const group of groups) {
     if (group?.type !== 'select' || !Array.isArray(group.proxies)) continue
-    if (group.name === '🎮 Игры' && group.proxies.includes(direct.name)) {
-      // Retain a valid target for existing rules, including user-defined rules.
-      group.hidden = true
-      group.proxies = [direct.name]
-      group['include-all'] = false
-    }
     if (!['💬 Discord', '📺 Youtube', '📺 YouTube'].includes(group.name)) continue
     if (
       group.proxies.length &&

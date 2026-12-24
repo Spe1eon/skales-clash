@@ -7,10 +7,11 @@ const voice = 'AND,((NETWORK,UDP),(RULE-SET,discord-voice-ips,no-resolve)),💬 
 const direct = '🔓 Без VPN'
 const selector = (name: string, ...proxies: string[]) => ({ name, type: 'select', proxies })
 
-it('keeps VPN first, gives both services a direct route and keeps old game rules valid', () => {
+it('keeps VPN first, gives both services a direct route and preserves the game selector and its rules', () => {
   const discord = { ...selector('💬 Discord', '🛡️ VPN'), 'include-all': true }
   const video = selector('📺 Youtube', '🛡️ VPN')
-  const games = selector('🎮 Игры', direct, '🛡️ VPN')
+  const games = { ...selector('🎮 Игры', direct, '🛡️ VPN'), 'include-all': false }
+  const originalGames = structuredClone(games)
   const profile = {
     'proxy-groups': [discord, video, games, selector(direct, 'DIRECT')],
     rules: [
@@ -27,7 +28,7 @@ it('keeps VPN first, gives both services a direct route and keeps old game rules
   expect(discord.proxies).toEqual(['🛡️ VPN', direct])
   expect(discord['include-all']).toBe(true)
   expect(video.proxies).toEqual(['🛡️ VPN', direct])
-  expect(games).toMatchObject({ hidden: true, proxies: [direct] })
+  expect(games).toEqual(originalGames)
   expect(profile.rules).toEqual([
     'PROCESS-NAME-REGEX,(?i)discord,💬 Discord',
     voice,

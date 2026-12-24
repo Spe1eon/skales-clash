@@ -138,6 +138,16 @@ try {
     [...document.querySelectorAll('select')].some((s) => s.value === '🔓 Без VPN' && !s.disabled)
   )
   assert.equal(await vpn.getByRole('combobox', { name: 'YouTube' }).inputValue(), '🛡️ VPN')
+  const games = vpn.getByRole('combobox', { name: 'Games' })
+  assert.equal(await games.inputValue(), '🔓 Без VPN')
+  await games.selectOption('🛡️ VPN')
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('label')].some((label) => {
+      const select = label.querySelector('select')
+      return label.firstChild?.textContent === 'Games' && select?.value === '🛡️ VPN' && !select.disabled
+    })
+  )
+  assert.equal(await discord.inputValue(), '🔓 Без VPN')
   await page.locator('[data-guide="home-group-selector"]').getByText('🇸🇪 Sweden').waitFor()
   await page.locator('[data-guide="home-support-link"]').waitFor()
   await app.evaluate(({ BrowserWindow }) =>

@@ -61,6 +61,13 @@ responses.mihomoGroups.unshift({
   history: [],
   all: [{ name: '🇸🇪 Sweden', history: [] }]
 })
+responses.mihomoGroups.push({
+  name: '🎮 Игры',
+  type: 'Selector',
+  now: '🔓 Без VPN',
+  history: [],
+  all: ['🔓 Без VPN', '🛡️ VPN'].map((name) => ({ name, history: [] }))
+})
 for (const [channel, response] of Object.entries(responses)) {
   ipcMain.handle(channel, () => response)
 }

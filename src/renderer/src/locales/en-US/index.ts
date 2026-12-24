@@ -137,6 +137,7 @@ export default {
       unlimitedTraffic: 'Unlimited traffic',
       subscriptionUntil: 'Subscription until {{date}}',
       unlimitedSubscription: 'Unlimited subscription',
+      games: 'Games',
       withoutVpn: 'Without VPN',
       connectVpn: 'Connect VPN',
       disconnectVpn: 'Disconnect VPN',
